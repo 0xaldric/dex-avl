@@ -1,0 +1,111 @@
+;; messages from admin
+
+() handle_admin_messages(int op, int query_id, int my_balance, int msg_value, slice in_msg_body) impure inline {
+    if (op == set_fees) { 
+        (int new_lp_fee, int new_protocol_fee, int new_ref_fee) = (in_msg_body~load_uint(8), in_msg_body~load_uint(8), in_msg_body~load_uint(8));
+        cell ref_cs = in_msg_body~load_ref(); 
+        slice ref_ds = ref_cs.begin_parse();
+        (slice jetton_wallet0, slice jetton_wallet1) = (ref_ds~load_msg_addr(), ref_ds~load_msg_addr());
+        
+        int pool_key = get_pool_key(jetton_wallet0, jetton_wallet1);
+        cell content = get_node(storage::root, pool_key);
+        throw_unless(NO_POOL, ~ cell_null?(content));
+        (_, _, _, slice token0, slice token1, int total_supply_lp, int reserve0, int reserve1, int collected_token0_protocol_fee, int collected_token0_protocol_fee) = unpack_node_content(content);
+
+        cell new_content = pack_node_content(new_lp_fee, new_protocol_fee, new_ref_fee, token0, token1, total_supply_lp, reserve0, reserve1, collected_token0_protocol_fee, collected_token0_protocol_fee); 
+        storage::root = update_node(storage::root, pool_key, content);
+        save_storage();
+        return ();
+    }
+
+    if (op == collect_fees) { 
+        (slice jetton_wallet0, slice jetton_wallet1) = (in_msg_body~load_msg_addr(), in_msg_body~load_msg_addr());
+        (jetton_wallet0, jetton_wallet1) = correct_order(jetton_wallet0, jetton_wallet1);
+        int pool_key = get_pool_key(jetton_wallet0, jetton_wallet1);
+        cell content = get_node(storage::root, pool_key);
+        throw_unless(NO_POOL, ~ cell_null?(content));
+        (int lp_fee, int protocol_fee, int ref_fee, slice token0, slice token1, int total_supply_lp, int reserve0, int reserve1, int collected_token0_protocol_fee, int collected_token1_protocol_fee) = unpack_node_content(content);
+    
+        pay(CARRY_REMAINING_GAS, query_id, msg_value, storage::admin_address, 0, token0, collected_token0_protocol_fee, token1, collected_token1_protocol_fee);
+
+        collected_token0_protocol_fee = 0;
+        collected_token0_protocol_fee = 0;
+        cell new_content = pack_node_content(lp_fee, protocol_fee, ref_fee, token0, token1, total_supply_lp, reserve0, reserve1, collected_token0_protocol_fee, collected_token0_protocol_fee);
+        storage::root = update_node(storage::root, pool_key, content);
+        save_storage();
+        return ();
+    }
+
+    if (op == lock) { 
+        storage::is_locked = 1; ;; true = -1 but is_locked is uint
+        save_storage();
+        return ();
+    }
+
+    if (op == unlock) { 
+        storage::is_locked = false;
+        save_storage();
+        return ();
+    }
+    
+    if (op == init_code_upgrade) { 
+        (int end_code, _, int end_admin, slice admin) = unpack_temp_upgrade(storage::temp_upgrade);
+        throw_unless(INVALID_CALL, end_code == 0); ;; upgrade already in progress
+        storage::temp_upgrade = pack_temp_upgrade(now() + SEVENDAYS,  in_msg_body~load_ref(), end_admin, admin);
+        save_storage();
+        return ();
+    }
+
+    if (op == init_admin_upgrade) { 
+        (int end_code, cell new_code, int end_admin, _) = unpack_temp_upgrade(storage::temp_upgrade);
+        throw_unless(INVALID_CALL, end_admin == 0); ;; upgrade already in progress
+        storage::temp_upgrade = pack_temp_upgrade(end_code, new_code, now() + TWODAYS, in_msg_body~load_msg_addr());
+        save_storage();
+        return ();
+    }
+    
+    if (op == cancel_admin_upgrade) { 
+        (int end_code, cell code, int end_admin, _) = unpack_temp_upgrade(storage::temp_upgrade);
+        throw_unless(INVALID_CALL, end_admin > 0); 
+        storage::temp_upgrade = pack_temp_upgrade(end_code, code, 0, HOLE_ADDRESS);
+        save_storage();
+        return ();
+    }
+
+    if (op == cancel_code_upgrade) { 
+        (int end_code, _, int end_admin, slice admin) = unpack_temp_upgrade(storage::temp_upgrade);
+        throw_unless(INVALID_CALL, end_code > 0); 
+        storage::temp_upgrade = pack_temp_upgrade(0, empty_cell(), end_admin, admin);
+        save_storage();
+        return ();
+    }
+
+    ;; valid for both upgrades
+    if (op == finalize_upgrades) { 
+        (int end_code, cell new_code, int end_admin, slice new_admin) = unpack_temp_upgrade(storage::temp_upgrade);
+        throw_unless(INVALID_CALL, (end_code + end_admin) > 0); ;; make sure at least one upgrade process is in progress
+
+        if ((end_code > 0) & (now() >= end_code)) {
+            set_code(new_code);
+            end_code = 0;
+            new_code = empty_cell();
+        }
+
+        if ((end_admin > 0) & (now() >= end_admin)) {
+            storage::admin_address = new_admin;
+            end_admin = 0;
+            new_admin = HOLE_ADDRESS;
+        }
+
+        storage::temp_upgrade = pack_temp_upgrade(end_code, new_code, end_admin, new_admin);
+        save_storage();
+        return ();
+    }
+
+    if (op == reset_gas) { 
+        send_empty_message(my_balance - REQUIRED_TON_RESERVE, storage::admin_address, NORMAL);
+        return ();
+    }
+
+    throw(WRONG_OP);
+}

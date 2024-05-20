@@ -1,0 +1,27 @@
+() pay(int mode, int query_id, int msg_value, slice owner, int exit_code, slice token0_address, int amount0_out, slice token1_address, int amount1_out) impure {
+    int gas_required = get_gas_fee(20000, WORKCHAIN);
+    throw_unless(INSUFFICIENT_GAS, msg_value > gas_required);
+    
+    int ton_amount = 0;
+
+    ;; Either one or both amounts must be non-zero
+    if ((amount0_out > 0) & (amount1_out > 0)) {
+        ;; Divide remaining ton_amount between two transactions
+        ton_amount = (msg_value - gas_required) / 2;
+        mode = NORMAL;
+    }
+
+    if (amount0_out > 0) {
+        var body0 = create_simple_transfer_body(query_id, 0, amount0_out, owner);
+        body0 = body0.store_uint(exit_code, 32); ;; append exit code
+        send_simple_message(ton_amount, token0_address, body0.end_cell(), mode | IGNORE_ERRORS);
+    }
+
+    if (amount1_out > 0) {
+        var body1 = create_simple_transfer_body(query_id, 0, amount1_out, owner);
+        body1 = body1.store_uint(exit_code, 32); ;; append exit code
+        send_simple_message(ton_amount, token1_address, body1.end_cell(), mode | IGNORE_ERRORS);
+    }
+
+    return ();
+}

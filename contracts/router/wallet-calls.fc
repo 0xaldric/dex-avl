@@ -1,0 +1,132 @@
+() handle_wallet_messages(slice sender_address, int op, int query_id, int msg_value, slice in_msg_body, int fwd_fee) impure inline {
+    (int jetton_amount, slice from_user) = (in_msg_body~load_coins(), in_msg_body~load_msg_addr());
+    cell ref_cs = in_msg_body~load_ref(); 
+    slice ref_ds = ref_cs.begin_parse();
+    
+    throw_unless(INVALID_AMOUNT, jetton_amount > 0);
+    
+    (int transferred_op, slice token_wallet1) = (ref_ds~load_uint(32), ref_ds~load_msg_addr());
+    force_chain(token_wallet1);
+
+    ;; check if the call is valid
+    if ((fwd_fee * 6 >  msg_value) | equal_slices(sender_address, token_wallet1) | storage::is_locked) {
+        ;; refund jettons
+        var body = create_simple_transfer_body(query_id, 0, jetton_amount, from_user);
+        if (storage::is_locked) {
+            body = body.store_uint(transfer_bounce_locked, 32);
+        } else {
+            body = body.store_uint(transfer_bounce_invalid_request, 32);
+        }
+        send_simple_message(0, sender_address, body.end_cell(), CARRY_REMAINING_GAS);
+    } else {
+        if (transferred_op == swap) {
+            (int min_out, slice to_address, int has_ref) = (ref_ds~load_coins(), ref_ds~load_msg_addr(), ref_ds~load_uint(1));
+            
+            int out = 0;
+            int protocol_fee_out = 0;
+            int ref_fee_out = 0;
+            int tmp_am_0 = 0;
+            int tmp_am_1 = 0;
+            slice ref_address = addr_none();
+
+            int mode = CARRY_REMAINING_GAS;
+            int gas = 0;
+
+            if (has_ref) {
+                mode = NORMAL;
+                gas = (msg_value - get_gas_fee(25000, WORKCHAIN)) / 2;
+                ref_address = ref_ds~load_msg_addr();
+            }
+
+            int pool_key = get_pool_key(sender_address, token_wallet1);
+            cell pool_content = get_node(storage::root, pool_key);
+            if (cell_null?(pool_content)) {
+                pay(CARRY_REMAINING_GAS, query_id, msg_value, from_user, swap_refund_no_liq, sender_address, jetton_amount, token_wallet1, 0);
+                return ();
+            }
+
+            (int lp_fee, int protocol_fee, int ref_fee, slice token0_address, slice token1_address, int total_supply_lp, int reserve0, int reserve1, int collected_token0_protocol_fee, int collected_token1_protocol_fee) 
+                = unpack_node_content(pool_content);
+            
+            if (equal_slices(sender_address, token0_address)) { 
+                (out, protocol_fee_out, ref_fee_out) = get_amount_out(lp_fee, protocol_fee, ref_fee, has_ref, jetton_amount, reserve0, reserve1);
+                tmp_am_0 = jetton_amount;
+            } else {
+                (out, protocol_fee_out, ref_fee_out) = get_amount_out(lp_fee, protocol_fee, ref_fee, has_ref, jetton_amount, reserve1, reserve0);
+                tmp_am_1 = jetton_amount;
+            }
+
+            if (total_supply_lp <= 0) | ((out <= 0) | (min_out >= out)) {
+                pay(CARRY_REMAINING_GAS, query_id, msg_value, from_user, swap_refund_no_liq, sender_address, jetton_amount, token_wallet1, 0);
+                return ();
+            }
+
+            if (tmp_am_0) {
+                ;; swap token0 for token1
+                reserve0 += jetton_amount;
+                reserve1 -= (out + protocol_fee_out + ref_fee_out);
+                collected_token1_protocol_fee += protocol_fee_out; 
+
+                ;; refund if not enough balance or exceed max balance
+                if ((reserve0 > MAX_COINS) | (reserve1 <= 0)) {
+                    pay(CARRY_REMAINING_GAS, query_id, msg_value, from_user, swap_refund_reserve_err, sender_address, jetton_amount, token_wallet1, 0);
+                    return ();
+                }
+
+                if (mode == NORMAL) { ;; 2 messages, pay referral
+                    pay(mode, query_id, gas, ref_address, swap_ok_ref, token0_address, 0, token1_address, ref_fee_out);
+                    msg_value -= gas;
+                }
+                pay(mode, query_id, msg_value, to_address, swap_ok, token0_address, 0, token1_address, out);
+            } else {    
+                ;; swap token1 for token0
+                reserve0 -= (out + protocol_fee_out + ref_fee_out);
+                reserve1 += jetton_amount;
+                collected_token0_protocol_fee += protocol_fee_out; 
+
+                ;; refund if not enough balance or exceed max balance
+                if ((reserve1 > MAX_COINS) | (reserve0 <= 0) ) {
+                    pay(CARRY_REMAINING_GAS, query_id, msg_value, from_user, swap_refund_reserve_err, sender_address, jetton_amount, token_wallet1, 0);
+                    return ();
+                }
+
+                if (mode == NORMAL) { ;; 2 messages, pay referral
+                    pay(mode, query_id, gas, ref_address, swap_ok_ref, token0_address, ref_fee_out, token1_address, 0);
+                    msg_value -= gas;
+                }
+                pay(mode, query_id, msg_value, to_address, swap_ok, token0_address, out, token1_address, 0);
+            }
+
+            cell new_content = pack_node_content(lp_fee, protocol_fee, ref_fee, token0_address, token1_address, total_supply_lp, reserve0, reserve1, collected_token0_protocol_fee, collected_token1_protocol_fee);
+            storage::root = update_node(storage::root, pool_key, new_content);
+            save_storage();
+            return ();
+        }
+
+        if (transferred_op == provide_lp) {
+            int min_lp_out = ref_ds~load_coins();
+            int amount0 = 0;
+            int amount1 = 0;
+            if(slice_hash(sender_address) > slice_hash(token_wallet1)) {
+                amount0 = jetton_amount;
+            } else {
+                amount1 = jetton_amount;
+            }
+
+            (slice token0_address, slice token1_address) = correct_order(sender_address, token_wallet1);
+
+            cell state_init = calculate_lp_account_state_init(from_user, my_address(), storage::lp_account_code, token0_address, token1_address); 
+            slice to_lp_account_address = calculate_lp_account_address(state_init);
+
+            var body = begin_cell()
+                .store_uint(add_liquidity, 32)
+                .store_uint(query_id, 64)
+                .store_coins(amount0)
+                .store_coins(amount1)
+                .store_coins(min_lp_out);
+
+            send_message_with_stateinit(0, to_lp_account_address, state_init, body.end_cell(), CARRY_REMAINING_GAS);
+            return ();
+        }
+    }
+}

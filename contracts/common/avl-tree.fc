@@ -1,0 +1,119 @@
+int get_height(cell node) impure {
+    if (cell_null?(node)) {
+        return 0;
+    }
+
+    (_, _, _, int node_height, _) = unpack_node_data(node);
+    return node_height;
+}
+
+cell right_rotate(cell node) impure {
+    (cell left_child, cell right_child, int node_key, int node_height, cell node_content) = unpack_node_data(node);
+    (cell left_left_child, cell left_right_child, int left_key, int left_height, cell left_content) = unpack_node_data(left_child);
+    int right_height = get_height(right_child);
+    int left_left_height = get_height(left_left_child);
+    int left_right_height = get_height(left_right_child);
+
+    int new_right_height = max(left_right_height, right_height) + 1;
+    cell new_right_child = pack_node_data(left_right_child, right_child, node_key, new_right_height, node_content);
+    int new_node_height = max(left_left_height, new_right_height) + 1;
+    cell new_node = pack_node_data(left_left_child, new_right_child, left_key, new_node_height, left_content);
+
+    return new_node;
+}
+
+cell left_rotate(cell node) impure {
+    (cell left_child, cell right_child, int node_key, int node_height, cell node_content) = unpack_node_data(node);
+    (cell right_left_child, cell right_right_child, int right_key, int right_height, cell right_content) = unpack_node_data(right_child);
+    int left_height = get_height(left_child);
+    int right_left_height = get_height(right_left_child);
+    int right_right_height = get_height(right_right_child);
+
+    int new_left_height = max(left_height, right_left_height) + 1;
+    cell new_left_child = pack_node_data(left_child, right_left_child, node_key, new_left_height, node_content);
+    int new_node_height = max(right_right_height, new_left_height) + 1;
+    cell new_node = pack_node_data(new_left_child, right_right_child, right_key, new_node_height, right_content);
+
+    return new_node;
+}
+
+(cell) insert_node(cell node, int key, cell content) impure {
+    if (cell_null?(node)) {
+        return (pack_node_data(null(), null(), key, 1, content));
+    }
+
+    (cell left_child, cell right_child, int node_key, int node_height, cell node_content) = unpack_node_data(node);
+
+    if (key < node_key) {
+        (left_child) = insert_node(left_child, key, content);
+    } elseif (key > node_key) {
+        (right_child) = insert_node(right_child, key, content);
+    } else {
+        throw(INVALID_CALL);
+    }
+    
+    int left_height = get_height(left_child);
+    int right_height = get_height(right_child);
+    node_height = max(left_height, right_height) + 1;
+    node = pack_node_data(left_child, right_child, node_key, node_height, node_content);
+
+    int balance_factor = left_height - right_height;
+
+    if(balance_factor > 1) {
+        (_, _, int left_key, _, _) = unpack_node_data(left_child);
+        if(key < left_key) {
+            return right_rotate(node);
+        } else {
+            left_child = left_rotate(left_child);
+            return right_rotate(node);
+        }
+    }
+
+    if(balance_factor < -1) {
+        (_, _, int right_key, _, _) = unpack_node_data(right_child);
+        if(key > right_key) {
+            return left_rotate(node);
+        } else {
+            right_child = right_rotate(right_child);
+            return left_rotate(node);
+        }
+    }
+
+    return node;
+}
+
+(cell) update_node(cell node, int key, cell new_content) impure {
+    if (cell_null?(node)) {
+        throw(INVALID_CALL);
+    }
+
+    (cell left_child, cell right_child, int node_key, int node_height, cell node_content) = unpack_node_data(node);
+
+    if (key < node_key) {
+        left_child = update_node(left_child, key, new_content);
+    } elseif (key > node_key) {
+        right_child = update_node(right_child, key, new_content);
+    } else {
+        node_content = new_content;
+    }
+
+    node = pack_node_data(left_child, right_child, node_key, node_height, node_content);
+
+    return node;
+}
+
+(cell) get_node(cell node, int key) impure {
+    if (cell_null?(node)) {
+        return null();
+    }
+
+    (cell left_child, cell right_child, int node_key, int node_height, cell node_content) = unpack_node_data(node);
+
+    if (key < node_key) {
+        return get_node(left_child, key);
+    } elseif (key > node_key) {
+        return get_node(right_child, key);
+    }
+
+    return node_content;
+}
