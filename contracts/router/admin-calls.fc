@@ -9,7 +9,7 @@
         
         int pool_key = get_pool_key(jetton_wallet0, jetton_wallet1);
         cell content = get_node(storage::root, pool_key);
-        throw_unless(NO_POOL, ~ cell_null?(content));
+        throw_unless(POOL_NOT_FOUND, ~ cell_null?(content));
         (_, _, _, slice token0, slice token1, int total_supply_lp, int reserve0, int reserve1, int collected_token0_protocol_fee, int collected_token0_protocol_fee) = unpack_node_content(content);
 
         cell new_content = pack_node_content(new_lp_fee, new_protocol_fee, new_ref_fee, token0, token1, total_supply_lp, reserve0, reserve1, collected_token0_protocol_fee, collected_token0_protocol_fee); 
@@ -23,7 +23,7 @@
         (jetton_wallet0, jetton_wallet1) = correct_order(jetton_wallet0, jetton_wallet1);
         int pool_key = get_pool_key(jetton_wallet0, jetton_wallet1);
         cell content = get_node(storage::root, pool_key);
-        throw_unless(NO_POOL, ~ cell_null?(content));
+        throw_unless(POOL_NOT_FOUND, ~ cell_null?(content));
         (int lp_fee, int protocol_fee, int ref_fee, slice token0, slice token1, int total_supply_lp, int reserve0, int reserve1, int collected_token0_protocol_fee, int collected_token1_protocol_fee) = unpack_node_content(content);
     
         pay(CARRY_REMAINING_GAS, query_id, msg_value, storage::admin_address, 0, token0, collected_token0_protocol_fee, token1, collected_token1_protocol_fee);

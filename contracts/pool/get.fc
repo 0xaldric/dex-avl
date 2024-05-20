@@ -2,7 +2,7 @@
 (int, int, slice, slice, int, int, int, int, int) get_pool_data(slice token0, slice token1) method_id {
     int pool_key = get_pool_key(token0, token1);
     cell pool_content = get_node(storage::root, pool_key);
-    throw_unless(NO_POOL, ~ cell_null?(pool_content));
+    throw_unless(POOL_NOT_FOUND, ~ cell_null?(pool_content));
     (int lp_fee, int protocol_fee, int ref_fee, slice token0_address, slice token1_address, int total_supply_lp, int reserve0, int reserve1, int collected_token0_protocol_fee, int collected_token1_protocol_fee)
         = unpack_node_content(pool_content);
     return (
@@ -23,7 +23,7 @@
     throw_unless(INVALID_CALL, equal_slices(token_in, token0) | equal_slices(token_in, token1));
     int pool_key = get_pool_key(token0, token1);
     cell pool_content = get_node(storage::root, pool_key);
-    throw_unless(NO_POOL, ~ cell_null?(pool_content));
+    throw_unless(POOL_NOT_FOUND, ~ cell_null?(pool_content));
     (int lp_fee, int protocol_fee, int ref_fee, slice token0_address, slice token1_address, int total_supply_lp, int reserve0, int reserve1, int collected_token0_protocol_fee, int collected_token1_protocol_fee)
         = unpack_node_content(pool_content);
     throw_unless(NO_LIQUIDITY, total_supply_lp > REQUIRED_MIN_LIQUIDITY);

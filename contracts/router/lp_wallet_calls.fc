@@ -1,0 +1,47 @@
+() handle_lp_wallet_messages(slice sender_address, int op, int query_id, int msg_value, slice in_msg_body, int fwd_fee) impure inline {
+    (int jetton_amount, slice from_address, slice response_address) = (in_msg_body~load_coins(), in_msg_body~load_msg_addr(), in_msg_body~load_msg_addr());
+    (slice token0_address, slice token1_address) = (in_msg_body~load_msg_addr(), in_msg_body~load_msg_addr());
+
+    int gas_required = get_gas_fee(25000, WORKCHAIN); ;; TODO
+    throw_unless(INSUFFICIENT_GAS, (msg_value > gas_required) & (msg_value > fwd_fee * 6)); ;; use fwd_fee to estimate messages
+
+    throw_unless(INVALID_CALLER, equal_slices(calculate_user_jetton_lp_wallet_address(from_address, my_address(), token0_address, token1_address, storage::jetton_lp_wallet_code), sender_address));
+    throw_unless(ZERO_OUTPUT, jetton_amount > 0); 
+
+    int pool_key = get_pool_key(token0_address, token1_address);
+    cell pool_content = get_node(storage::root, pool_key);
+    throw_unless(POOL_NOT_FOUND, ~ cell_null?(pool_content));
+    (int lp_fee, int protocol_fee, int ref_fee, slice token0, slice token1, int total_supply_lp, int reserve0, int reserve1, int collected_token0_protocol_fee, int collected_token1_protocol_fee)
+        = unpack_node_content(pool_content);
+
+    ;; get shares
+    int amount0_out = (jetton_amount * reserve0) / total_supply_lp; 
+    int amount1_out = (jetton_amount * reserve1) / total_supply_lp; 
+
+    ;; both are positive
+    throw_unless(ZERO_OUTPUT, (amount0_out > 0) & (amount1_out > 0));
+
+    reserve0 -= amount0_out;
+    reserve1 -= amount1_out;
+    total_supply_lp -= jetton_amount;
+
+    int gas = 0;
+    int mode = CARRY_REMAINING_GAS;
+    if (response_address.preload_uint(2) != 0) {
+      gas = (msg_value - gas_required) / 2;
+      mode = NORMAL;
+      var body = begin_cell()
+        .store_uint(excesses, 32)
+        .store_uint(query_id, 64);
+      send_message_nobounce(gas, response_address, body.end_cell(), IGNORE_ERRORS);
+      msg_value -= gas;
+    }
+
+    pay(mode, query_id, msg_value, from_address, burn_ok, token0_address, amount0_out, token1_address, amount1_out);
+
+    cell new_content = pack_node_content(lp_fee, protocol_fee, ref_fee, token0, token1, total_supply_lp, reserve0, reserve1, collected_token0_protocol_fee, collected_token1_protocol_fee);
+    storage::root = update_node(storage::root, pool_key, new_content);
+    save_storage();
+
+    return();
+}   

@@ -34,7 +34,7 @@
 
             if (has_ref) {
                 mode = NORMAL;
-                gas = (msg_value - get_gas_fee(25000, WORKCHAIN)) / 2;
+                gas = (msg_value - get_gas_fee(25000, WORKCHAIN)) / 2; ;; TODO
                 ref_address = ref_ds~load_msg_addr();
             }
 

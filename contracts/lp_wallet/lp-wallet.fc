@@ -152,6 +152,8 @@ int gas_consumption() asm "15000000 PUSHINT"; ;; 0.015 TON
       .store_coins(jetton_amount)
       .store_slice(owner_address)
       .store_slice(response_address)
+      .store_slice(token0_address)
+      .store_slice(token1_address)
       .end_cell();
 
   var msg = begin_cell()

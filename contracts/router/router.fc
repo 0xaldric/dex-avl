@@ -30,6 +30,11 @@
         return ();
     }
 
+    if (op == burn_notification) {
+        handle_lp_wallet_messages(sender_address, op, query_id, msg_value, in_msg_body, fwd_fee);
+        return ();
+    }
+
     ;; handle governance message from admin to change pool parameters
     if (equal_slices(sender_address, storage::admin_address)) {
         handle_admin_messages(op, query_id, my_balance, msg_value, in_msg_body);
