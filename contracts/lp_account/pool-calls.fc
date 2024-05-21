@@ -17,7 +17,8 @@
                 .store_coins(storage::amount1)
                 .store_slice(storage::user_address)
                 .store_coins(min_lp_out)
-                .store_ref(storage::pool_address);
+                .store_ref(storage::tokens);
+
             send_payload(storage::pool_address, msg.end_cell());
             storage::amount0 = 0;
             storage::amount1 = 0;
