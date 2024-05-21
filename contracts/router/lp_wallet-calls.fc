@@ -1,4 +1,4 @@
-() handle_lp_wallet_messages(slice sender_address, int op, int query_id, int msg_value, slice in_msg_body, int fwd_fee) impure inline {
+() handle_lp_wallet_messages(slice sender_address, int query_id, int msg_value, slice in_msg_body, int fwd_fee) impure inline {
     (int jetton_amount, slice from_address, slice response_address) = (in_msg_body~load_coins(), in_msg_body~load_msg_addr(), in_msg_body~load_msg_addr());
     (slice token0_address, slice token1_address) = (in_msg_body~load_msg_addr(), in_msg_body~load_msg_addr());
 

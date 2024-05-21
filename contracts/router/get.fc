@@ -16,3 +16,8 @@
     load_storage();
     return calculate_user_jetton_lp_wallet_address(owner_address, my_address(), token0_address, token1_address, storage::jetton_lp_wallet_code);
 }
+
+(slice) get_lp_account_address(slice owner_address, slice token0_address, slice token1_address) method_id {
+    load_storage();
+    return calculate_user_lp_account_address(owner_address, my_address(), token0_address, token1_address, storage::lp_account_code);
+}

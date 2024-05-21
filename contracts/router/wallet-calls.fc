@@ -1,4 +1,4 @@
-() handle_wallet_messages(slice sender_address, int op, int query_id, int msg_value, slice in_msg_body, int fwd_fee) impure inline {
+() handle_wallet_messages(slice sender_address, int query_id, int msg_value, slice in_msg_body, int fwd_fee) impure inline {
     (int jetton_amount, slice from_user) = (in_msg_body~load_coins(), in_msg_body~load_msg_addr());
     cell ref_cs = in_msg_body~load_ref(); 
     slice ref_ds = ref_cs.begin_parse();
@@ -115,7 +115,7 @@
 
             (slice token0_address, slice token1_address) = correct_order(sender_address, token_wallet1);
 
-            cell state_init = calculate_lp_account_state_init(from_user, my_address(), storage::lp_account_code, token0_address, token1_address); 
+            cell state_init = calculate_lp_account_state_init(from_user, my_address(), token0_address, token1_address, storage::lp_account_code); 
             slice to_lp_account_address = calculate_lp_account_address(state_init);
 
             var body = begin_cell()

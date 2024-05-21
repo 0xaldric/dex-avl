@@ -3,28 +3,36 @@
 (int) handle_getter_messages(int msg_value, int fwd_fee, int op, int query_id, slice sender_address, slice in_msg_body) impure inline {
     raw_reserve(0, 4);
 
+    (slice tmp_token0_address, slice tmp_token1_address) = (in_msg_body~load_msg_addr(), in_msg_body~load_msg_addr());
+    int pool_key = get_pool_key(tmp_token0_address, tmp_token1_address);
+    cell pool_content = get_node(storage::root, pool_key);
+    throw_unless(POOL_NOT_FOUND, ~ cell_null?(pool_content));   
+
+    (int lp_fee, int protocol_fee, int ref_fee, slice token0_address, slice token1_address, int total_supply_lp, int reserve0, int reserve1, int collected_token0_protocol_fee, int collected_token1_protocol_fee)
+        = unpack_node_content(pool_content);
+
     if (op == getter_pool_data) { 
         var payload = begin_cell()
             .store_uint(getter_pool_data, 32)
             .store_uint(query_id, 64)
-            .store_coins(storage::reserve0)
-            .store_coins(storage::reserve1)
-            .store_slice(storage::token0_address)
-            .store_slice(storage::token1_address)
+            .store_coins(reserve0)
+            .store_coins(reserve1)
+            .store_slice(token0_address)
+            .store_slice(token1_address)
             .store_ref(begin_cell()
-                .store_uint(storage::lp_fee, 8)
-                .store_uint(storage::protocol_fee, 8)
-                .store_uint(storage::ref_fee, 8)
-                .store_slice(storage::protocol_fee_address)
-                .store_coins(storage::collected_token0_protocol_fee)
-                .store_coins(storage::collected_token1_protocol_fee)
+                .store_uint(lp_fee, 8)
+                .store_uint(protocol_fee, 8)
+                .store_uint(ref_fee, 8)
+                .store_slice(storage::admin_address)
+                .store_coins(collected_token0_protocol_fee)
+                .store_coins(collected_token1_protocol_fee)
             .end_cell());
         send_payload(sender_address, payload.end_cell());
         return (true);
     }
 
     if (op == getter_expected_outputs) { 
-        throw_unless(NO_LIQUIDITY, storage::total_supply_lp > REQUIRED_MIN_LIQUIDITY);
+        throw_unless(NO_LIQUIDITY, total_supply_lp > REQUIRED_MIN_LIQUIDITY);
         (int amount, slice token_wallet) = (in_msg_body~load_coins(), in_msg_body~load_msg_addr());
 
         int out = 0;
@@ -32,13 +40,13 @@
         int protocol_fee_out = 0;
         int ref_fee_out = 0;
 
-        if (equal_slices(token_wallet, storage::token0_address)) {
+        if (equal_slices(token_wallet, token0_address)) {
             ok = true;
-            (out, protocol_fee_out, ref_fee_out) = get_amount_out(false, amount, storage::reserve0, storage::reserve1);
+            (out, protocol_fee_out, ref_fee_out) = get_amount_out(lp_fee, protocol_fee, ref_fee, false, amount, reserve0, reserve1);
         }
-        if (equal_slices(token_wallet, storage::token1_address)) {
+        if (equal_slices(token_wallet, token1_address)) {
             ok = true;
-            (out, protocol_fee_out, ref_fee_out) = get_amount_out(false, amount, storage::reserve1, storage::reserve0);
+            (out, protocol_fee_out, ref_fee_out) = get_amount_out(lp_fee, protocol_fee, ref_fee, false, amount, reserve1, reserve0);
         }
     
         throw_unless(INVALID_TOKEN, ok);
@@ -57,41 +65,46 @@
         slice user_address = in_msg_body~load_msg_addr();
     
         var payload = begin_cell()
-            .store_uint(getter_expected_outputs, 32)
+            .store_uint(getter_lp_account_address, 32)
             .store_uint(query_id, 64)
-            .store_slice(calculate_user_lp_account_address(user_address, my_address(), storage::lp_account_code));
+            .store_slice(calculate_user_lp_account_address(user_address, my_address(), token0_address, token1_address, storage::lp_account_code));
         send_payload(sender_address, payload.end_cell());
         return (true);
     }
 
-    if (op == getter_expected_tokens) { 
+    if (op == getter_expected_liquidity) { 
         (slice user_address, int amount0, int amount1) = (in_msg_body~load_msg_addr(), in_msg_body~load_coins(), in_msg_body~load_coins());
 
-        int to_mint0 = (amount1 * storage::total_supply_lp) / storage::reserve0;
-        int to_mint1 = (amount0 * storage::total_supply_lp) / storage::reserve1;
-
-        int liquidity = min(to_mint0, to_mint1);
+        int liquidity = 0;
+        
+        if(total_supply_lp == 0) {
+            liquidity = sqrt(amount0 * amount1) / REQUIRED_MIN_LIQUIDITY;
+        } else {
+            int to_mint0 = (amount1 * total_supply_lp) / reserve0;
+            int to_mint1 = (amount0 * total_supply_lp) / reserve1;
+            liquidity = min(to_mint0, to_mint1);
+        }
     
         var payload = begin_cell()
-            .store_uint(getter_expected_tokens, 32)
+            .store_uint(getter_expected_liquidity, 32)
             .store_uint(query_id, 64)
             .store_coins(liquidity);
         send_payload(sender_address, payload.end_cell());
         return (true);
     }
 
-    if (op == getter_expected_liquidity) { 
+    if (op == getter_expected_tokens) { 
         int jetton_amount = in_msg_body~load_coins();
 
         throw_unless(ZERO_OUTPUT, jetton_amount > 0); 
 
-        int amount0_out = (jetton_amount * storage::reserve0) / storage::total_supply_lp; 
-        int amount1_out = (jetton_amount * storage::reserve1) / storage::total_supply_lp; 
+        int amount0_out = (jetton_amount * reserve0) / total_supply_lp; 
+        int amount1_out = (jetton_amount * reserve1) / total_supply_lp; 
       
         throw_unless(ZERO_OUTPUT, (amount0_out > 0) & (amount1_out > 0));
 
         var payload = begin_cell()
-            .store_uint(getter_expected_liquidity, 32)
+            .store_uint(getter_expected_tokens, 32)
             .store_uint(query_id, 64)
             .store_coins(amount0_out)
             .store_coins(amount1_out);
@@ -113,7 +126,7 @@
             .store_uint(query_id, 64);
 
         if (is_resolvable?(owner_address)) {
-            msg = msg.store_slice(calculate_user_jetton_lp_wallet_address(owner_address, my_address(), storage::jetton_lp_wallet_code));
+            msg = msg.store_slice(calculate_user_jetton_lp_wallet_address(owner_address, my_address(), token0_address, token1_address, storage::jetton_lp_wallet_code));
         } else {
             msg = msg.store_uint(0, 2); ;; addr_none
         }

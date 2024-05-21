@@ -8,7 +8,7 @@ cell pack_lp_account_data(slice user_address, slice pool_address, int amount0, i
   .end_cell();
 }
 
-cell calculate_lp_account_state_init(slice user_address, slice pool_address, cell lp_account_code, slice token0, slice token1) inline {
+cell calculate_lp_account_state_init(slice user_address, slice pool_address, slice token0, slice token1, cell lp_account_code) inline {
   return begin_cell()
     .store_uint(0, 2)
     .store_dict(lp_account_code)
@@ -24,6 +24,6 @@ slice calculate_lp_account_address(cell state_init) inline {
   .end_cell().begin_parse();
 }
 
-slice calculate_user_lp_account_address(slice user_address, slice pool_address, cell lp_account_code, slice token0, slice token1) inline {
-  return calculate_lp_account_address(calculate_lp_account_state_init(user_address, pool_address, lp_account_code, token0, token1));
+slice calculate_user_lp_account_address(slice user_address, slice pool_address, slice token0, slice token1, cell lp_account_code) inline {
+  return calculate_lp_account_address(calculate_lp_account_state_init(user_address, pool_address, token0, token1, lp_account_code));
 }

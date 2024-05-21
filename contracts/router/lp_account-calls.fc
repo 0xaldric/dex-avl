@@ -5,7 +5,7 @@
     cell tokens = in_msg_body~load_ref();
     slice cs = tokens.begin_parse();
     (slice tmp_token0_address, slice tmp_token1_address) = (cs~load_msg_addr(), cs~load_msg_addr());
-    cell acc_state_init = calculate_lp_account_state_init(user_address, my_address(), storage::lp_account_code, tmp_token0_address, tmp_token1_address); 
+    cell acc_state_init = calculate_lp_account_state_init(user_address, my_address(), tmp_token0_address, tmp_token1_address, storage::lp_account_code); 
     throw_unless(INVALID_CALLER, equal_slices(calculate_lp_account_address(acc_state_init), sender_address));
 
     int pool_key = get_pool_key(tmp_token0_address, tmp_token1_address);
@@ -63,7 +63,7 @@
     cell tokens = in_msg_body~load_ref();
     slice cs = tokens.begin_parse();
     (slice token0_address, slice token1_address) = (cs~load_msg_addr(), cs~load_msg_addr());
-    throw_unless(INVALID_CALLER, equal_slices(calculate_user_lp_account_address(user_address, my_address(), storage::lp_account_code, token0_address, token1_address), sender_address));
+    throw_unless(INVALID_CALLER, equal_slices(calculate_user_lp_account_address(user_address, my_address(), token0_address, token1_address, storage::lp_account_code), sender_address));
     
     pay(CARRY_REMAINING_GAS, query_id, msg_value, user_address, refund_ok, token0_address, tot_am0, token1_address, tot_am1);   
     return ();
