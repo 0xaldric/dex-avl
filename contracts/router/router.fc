@@ -7,13 +7,13 @@
 
     var cs = in_msg_full.begin_parse();
     var flags = cs~load_uint(4);
-    
+
     load_storage();
 
     if (flags & 1) {
         return ();
     }
-    
+
     slice sender_address = cs~load_msg_addr();
     cs~load_msg_addr(); ;; skip dst
     cs~load_coins(); ;; skip value

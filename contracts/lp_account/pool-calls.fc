@@ -9,6 +9,7 @@
         storage::amount0 += new_amount0;
         storage::amount1 += new_amount1;
 
+
         if (min_lp_out & ((storage::amount0 > 1000) & (storage::amount1 > 1000))){
             builder msg = begin_cell()
                 .store_uint(cb_add_liquidity, 32)

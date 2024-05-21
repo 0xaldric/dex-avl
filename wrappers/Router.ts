@@ -9,21 +9,37 @@ import {
 	SendMode,
 } from '@ton/core';
 
+type TempUpgrade = {
+	endCode: number;
+	endAdmin: number;
+	admin: Address;
+	code: Cell;
+};
+
 type RouterConfig = {
 	adminAddress: Address;
 	jettonLpWalletCode: Cell;
 	lpAccountCode: Cell;
-	tempUpgrade: Cell;
+	tempUpgrade: TempUpgrade;
+};
+
+const tempUpgradeToCell = (tempUpgrade: TempUpgrade) => {
+	return beginCell()
+		.storeUint(tempUpgrade.endCode, 64)
+		.storeUint(tempUpgrade.endAdmin, 64)
+		.storeAddress(tempUpgrade.admin)
+		.storeRef(tempUpgrade.code)
+		.endCell();
 };
 
 const routerConfigToCell = (config: RouterConfig): Cell => {
 	return beginCell()
-		.storeUint(1, 1)
+		.storeUint(0, 1)
 		.storeAddress(config.adminAddress)
 		.storeRef(config.jettonLpWalletCode)
 		.storeRef(config.lpAccountCode)
 		.storeMaybeRef(null)
-		.storeRef(config.tempUpgrade)
+		.storeRef(tempUpgradeToCell(config.tempUpgrade))
 		.endCell();
 };
 
@@ -45,5 +61,33 @@ export class Router implements Contract {
 			sendMode: SendMode.PAY_GAS_SEPARATELY,
 			body: beginCell().endCell(),
 		});
+	}
+
+	async getLPWalletAddress(
+		provider: ContractProvider,
+		owner: Address,
+		token0: Address,
+		token1: Address
+	): Promise<Address> {
+		const res = await provider.get('get_lp_wallet_address', [
+			{ type: 'slice', cell: beginCell().storeAddress(owner).endCell() },
+			{ type: 'slice', cell: beginCell().storeAddress(token0).endCell() },
+			{ type: 'slice', cell: beginCell().storeAddress(token1).endCell() },
+		]);
+		return res.stack.readAddress();
+	}
+
+	async getLPAccountAddress(
+		provider: ContractProvider,
+		owner: Address,
+		token0: Address,
+		token1: Address
+	): Promise<Address> {
+		const res = await provider.get('get_lp_account_address', [
+			{ type: 'slice', cell: beginCell().storeAddress(owner).endCell() },
+			{ type: 'slice', cell: beginCell().storeAddress(token0).endCell() },
+			{ type: 'slice', cell: beginCell().storeAddress(token1).endCell() },
+		]);
+		return res.stack.readAddress();
 	}
 }
