@@ -15,8 +15,6 @@
 (slice) get_lp_wallet_address(slice owner_address, slice token0_address, slice token1_address) method_id {
     load_storage();
     (token0_address, token1_address) = correct_order(token0_address, token1_address);
-    ~dump(12312312312313);
-    ~dump(slice_hash(owner_address));
     return calculate_user_jetton_lp_wallet_address(owner_address, my_address(), token0_address, token1_address, storage::jetton_lp_wallet_code);
 }
 

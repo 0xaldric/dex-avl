@@ -21,8 +21,6 @@
 () _mint_lp(int query_id, slice to, int amount, slice token0, slice token1) impure inline {
   cell state_init = calculate_jetton_lp_wallet_state_init(to, my_address(), token0, token1, storage::jetton_lp_wallet_code);
   slice to_wallet_address = calculate_jetton_lp_wallet_address(state_init);
-  ~dump(12312312312312);
-  ~dump(slice_hash(to));
   var body = begin_cell()
     .store_uint(internal_transfer, 32)
     .store_uint(query_id, 64)
