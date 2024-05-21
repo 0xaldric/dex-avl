@@ -1,5 +1,5 @@
 import { Blockchain, SandboxContract, TreasuryContract } from '@ton/sandbox';
-import { Address, beginCell, Cell, toNano } from '@ton/core';
+import { Address, beginCell, Cell, fromNano, toNano } from '@ton/core';
 import { Router } from '../wrappers/Router';
 import '@ton/test-utils';
 import { compile } from '@ton/blueprint';
@@ -271,5 +271,35 @@ describe('Factory', () => {
 			to: lpProviderLPWallet.address,
 			success: true,
 		});
+	});
+
+	it('should swap', async () => {
+		const sentAmount = toNano(5n);
+		const forwardAmount = toNano('0.3');
+		const beforeBalance = await lpProviderWalletOther.getJettonBalance();
+
+		const swapResult = await lpProviderWallet.sendTransfer(
+			lpProviderUser.getSender(),
+			toNano('0.5'), //tons
+			sentAmount,
+			routerContract.address,
+			null,
+			null,
+			forwardAmount,
+			beginCell()
+				.storeUint(OpRouter.swap, 32)
+				.storeAddress(routerJettonWalletOther.address)
+				.storeCoins(toNano(1))
+				.storeAddress(lpProviderUser.address)
+				.storeCoins(0)
+				.endCell()
+		);
+		expect(swapResult.transactions).toHaveTransaction({
+			to: lpProviderWalletOther.address,
+			success: true,
+		});
+		const afterBalance = await lpProviderWalletOther.getJettonBalance();
+		console.log(fromNano(afterBalance - beforeBalance));
+		expect(afterBalance).toBeGreaterThan(beforeBalance);
 	});
 });

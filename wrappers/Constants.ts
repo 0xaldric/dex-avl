@@ -21,4 +21,5 @@ export abstract class Op {
 
 export abstract class OpRouter {
 	static add_liquidity = 4244235663;
+	static swap = 630424929;
 }
