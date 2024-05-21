@@ -1,0 +1,70 @@
+() handle_add_liquidity(slice sender_address, int query_id, int msg_value, slice in_msg_body) impure inline {
+    ;; Sent by user's lp_account after adding liquidity
+    ;; not throwable
+    (int tot_am0, int tot_am1, slice user_address, int min_lp_out) = (in_msg_body~load_coins(), in_msg_body~load_coins(), in_msg_body~load_msg_addr(), in_msg_body~load_coins());
+    cell tokens = in_msg_body~load_ref();
+    slice cs = tokens.begin_parse();
+    (slice tmp_token0_address, slice tmp_token1_address) = (cs~load_msg_addr(), cs~load_msg_addr());
+    cell acc_state_init = calculate_lp_account_state_init(user_address, my_address(), storage::lp_account_code, tmp_token0_address, tmp_token1_address); 
+    throw_unless(INVALID_CALLER, equal_slices(calculate_lp_account_address(acc_state_init), sender_address));
+
+    int pool_key = get_pool_key(tmp_token0_address, tmp_token1_address);
+    cell pool_content = get_node(storage::root, pool_key);
+    throw_unless(POOL_NOT_FOUND, ~ cell_null?(pool_content));
+    (int lp_fee, int protocol_fee, int ref_fee, slice token0_address, slice token1_address, int total_supply_lp, int reserve0, int reserve1, int collected_token0_protocol_fee, int collected_token1_protocol_fee)
+        = unpack_node_content(pool_content);
+
+    int liquidity = 0;
+    slice to = "";
+
+    if (total_supply_lp == 0) { 
+        ;; handle initial liquidity
+        liquidity = sqrt(tot_am0 * tot_am1) / REQUIRED_MIN_LIQUIDITY;
+        to = addr_none(); ;; Lock the initial liquidity, so it will be impossible to fully drain the pool.
+    } else {
+        int to_mint0 = (tot_am0 * total_supply_lp) / reserve0;
+        int to_mint1 = (tot_am1 * total_supply_lp) / reserve1;
+        liquidity = min(to_mint0, to_mint1); ;; mint the minimum amount of liquidity, excesses will be shared proportionally across the pool
+
+        to = user_address;
+    }
+
+    reserve0 += tot_am0;
+    reserve1 += tot_am1;
+    total_supply_lp += liquidity;
+
+    ;; checks if
+    ;; - the user will get less than the minimum amount of liquidity
+    ;; - reserves exceeds max supply
+    if ((liquidity < min_lp_out) | ((reserve0 > MAX_COINS) | (reserve1 > MAX_COINS))) {      
+      var body = begin_cell()
+        .store_uint(add_liquidity, 32)
+        .store_uint(query_id, 64)
+        .store_coins(tot_am0)
+        .store_coins(tot_am1)
+        .store_coins(0); ;; hardencode to zero to avoid minting loop between pool and lp_account
+      ;; state_init needed since lp_account might be already destroyed
+      send_message_with_stateinit(0, sender_address, acc_state_init, body.end_cell(), CARRY_REMAINING_GAS + IGNORE_ERRORS);
+    } else {
+        _mint_lp(query_id, to, liquidity, token0_address, token1_address);
+        save_storage();
+
+        cell new_pool_content = pack_node_content(lp_fee, protocol_fee, ref_fee, token0_address, token1_address, total_supply_lp, reserve0, reserve1, collected_token0_protocol_fee, collected_token1_protocol_fee);
+        storage::root = update_node(storage::root, pool_key, new_pool_content);
+        save_storage();
+    }
+    return ();
+}
+
+() handle_refund_token(slice sender_address, int query_id, int msg_value, slice in_msg_body) impure inline {
+    ;; Sent by user's lp_account after adding liquidity
+    ;; throwable
+    (int tot_am0, int tot_am1, slice user_address) = (in_msg_body~load_coins(), in_msg_body~load_coins(), in_msg_body~load_msg_addr());
+    cell tokens = in_msg_body~load_ref();
+    slice cs = tokens.begin_parse();
+    (slice token0_address, slice token1_address) = (cs~load_msg_addr(), cs~load_msg_addr());
+    throw_unless(INVALID_CALLER, equal_slices(calculate_user_lp_account_address(user_address, my_address(), storage::lp_account_code, token0_address, token1_address), sender_address));
+    
+    pay(CARRY_REMAINING_GAS, query_id, msg_value, user_address, refund_ok, token0_address, tot_am0, token1_address, tot_am1);   
+    return ();
+}

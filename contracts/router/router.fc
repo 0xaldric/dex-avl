@@ -35,12 +35,15 @@
         return ();
     }
 
-    ;; if (op == cb_add_liquidity) {
-    ;;     handle_add_liquidity(sender_address, query_id, msg_value, in_msg_body);
-    ;;     return ();
-    ;; }
+    if (op == cb_add_liquidity) {
+        handle_add_liquidity(sender_address, query_id, msg_value, in_msg_body);
+        return ();
+    }
 
-    ;; if (op == cb_)
+    if (op == cb_refund_me) {
+        handle_refund_token(sender_address, query_id, msg_value, in_msg_body);
+        return ();
+    }
 
     ;; handle governance message from admin to change pool parameters
     if (equal_slices(sender_address, storage::admin_address)) {
