@@ -28,7 +28,12 @@
         = unpack_node_content(pool_content);
     throw_unless(NO_LIQUIDITY, total_supply_lp > REQUIRED_MIN_LIQUIDITY);
 
-    (int out, int protocol_fee_out, int ref_fee_out) =  get_amount_out(
+    int out = 0;
+    int protocol_fee_out = 0;
+    int ref_fee_out = 0;
+
+    if (equal_slices(token0, token0_address)) {
+        (out, protocol_fee_out, ref_fee_out) =  get_amount_out(
             lp_fee,
             protocol_fee,
             ref_fee,
@@ -37,6 +42,17 @@
             reserve0, 
             reserve1
         );
+    } else {
+        (out, protocol_fee_out, ref_fee_out) =  get_amount_out(
+            lp_fee,
+            protocol_fee,
+            ref_fee,
+            false, 
+            amount, 
+            reserve1, 
+            reserve0
+        );
+    }
     return ((out < 0 ? 0 : out), protocol_fee_out, ref_fee_out);
 }
 
