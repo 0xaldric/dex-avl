@@ -1,5 +1,6 @@
 ;; get methods
 (int, int, slice, slice, int, int, int, int, int) get_pool_data(slice token0, slice token1) method_id {
+    load_storage();
     int pool_key = get_pool_key(token0, token1);
     cell pool_content = get_node(storage::root, pool_key);
     throw_unless(POOL_NOT_FOUND, ~ cell_null?(pool_content));
@@ -18,21 +19,16 @@
     );
 }
 
-(int, int, int) get_expected_outputs(int amount, slice token_in, slice token0, slice token1) method_id {
+(int, int, int) get_expected_outputs(int amount, slice token0, slice token1) method_id {
     load_storage();
-    throw_unless(INVALID_CALL, equal_slices(token_in, token0) | equal_slices(token_in, token1));
     int pool_key = get_pool_key(token0, token1);
     cell pool_content = get_node(storage::root, pool_key);
     throw_unless(POOL_NOT_FOUND, ~ cell_null?(pool_content));
     (int lp_fee, int protocol_fee, int ref_fee, slice token0_address, slice token1_address, int total_supply_lp, int reserve0, int reserve1, int collected_token0_protocol_fee, int collected_token1_protocol_fee)
         = unpack_node_content(pool_content);
     throw_unless(NO_LIQUIDITY, total_supply_lp > REQUIRED_MIN_LIQUIDITY);
-    int out = 0;
-    int protocol_fee_out = 0;
-    int ref_fee_out = 0;
 
-    if (equal_slices(token_in, token0_address)) {
-            (out, protocol_fee_out, ref_fee_out) =  get_amount_out(
+    (int out, int protocol_fee_out, int ref_fee_out) =  get_amount_out(
             lp_fee,
             protocol_fee,
             ref_fee,
@@ -41,18 +37,6 @@
             reserve0, 
             reserve1
         );
-    }
-    if (equal_slices(token_in, token1_address)) {
-            (out, protocol_fee_out, ref_fee_out) =  get_amount_out(
-            lp_fee,
-            protocol_fee,
-            ref_fee,
-            false, 
-            amount, 
-            reserve1, 
-            reserve0
-        );
-    }
     return ((out < 0 ? 0 : out), protocol_fee_out, ref_fee_out);
 }
 
