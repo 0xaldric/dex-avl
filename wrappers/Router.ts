@@ -49,6 +49,10 @@ export class Router implements Contract {
 		readonly init?: { code: Cell; data: Cell }
 	) {}
 
+	static createFromAddress(address: Address) {
+		return new Router(address);
+	}
+
 	static createFromConfig(config: RouterConfig, code: Cell, workchain = 0): Router {
 		const data = routerConfigToCell(config);
 		const init = { code, data };

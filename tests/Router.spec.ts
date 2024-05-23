@@ -9,7 +9,7 @@ import { OpRouter } from '../wrappers/Constants';
 import { LPWallet } from '../wrappers/LPWallet';
 import { LPAccount } from '../wrappers/LPAccount';
 
-describe('Factory', () => {
+describe('Router', () => {
 	let routerCode: Cell;
 	let LPWalletCode: Cell;
 	let LPAccountCode: Cell;
