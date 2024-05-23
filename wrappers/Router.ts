@@ -94,4 +94,21 @@ export class Router implements Contract {
 		]);
 		return res.stack.readAddress();
 	}
+
+	async getExpectedAmount(
+		provider: ContractProvider,
+		amount: bigint,
+		token0: Address,
+		token1: Address
+	) {
+		const res = await provider.get('get_expected_outputs', [
+			{ type: 'int', value: amount },
+			{ type: 'slice', cell: beginCell().storeAddress(token0).endCell() },
+			{ type: 'slice', cell: beginCell().storeAddress(token1).endCell() },
+		]);
+		const out = res.stack.readBigNumber();
+		const protocolFeeOut = res.stack.readBigNumber();
+		const refFeeOut = res.stack.readBigNumber();
+		return { out, protocolFeeOut, refFeeOut };
+	}
 }

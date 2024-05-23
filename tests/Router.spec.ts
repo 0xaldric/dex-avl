@@ -302,4 +302,14 @@ describe('Router', () => {
 		console.log(fromNano(afterBalance - beforeBalance));
 		expect(afterBalance).toBeGreaterThan(beforeBalance);
 	});
+
+	it('should get expected amount', async () => {
+		const sentAmount = toNano(5n);
+		const expectedAmount = await routerContract.getExpectedAmount(
+			sentAmount,
+			routerJettonWallet.address,
+			routerJettonWalletOther.address
+		);
+		console.log(expectedAmount);
+	});
 });
