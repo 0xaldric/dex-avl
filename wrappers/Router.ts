@@ -106,9 +106,38 @@ export class Router implements Contract {
 			{ type: 'slice', cell: beginCell().storeAddress(token0).endCell() },
 			{ type: 'slice', cell: beginCell().storeAddress(token1).endCell() },
 		]);
+
 		const out = res.stack.readBigNumber();
 		const protocolFeeOut = res.stack.readBigNumber();
 		const refFeeOut = res.stack.readBigNumber();
 		return { out, protocolFeeOut, refFeeOut };
+	}
+
+	async getPoolData(provider: ContractProvider, token0: Address, token1: Address) {
+		const res = await provider.get('get_pool_data', [
+			{ type: 'slice', cell: beginCell().storeAddress(token0).endCell() },
+			{ type: 'slice', cell: beginCell().storeAddress(token1).endCell() },
+		]);
+
+		const reserve0 = res.stack.readBigNumber();
+		const reserve1 = res.stack.readBigNumber();
+		const token0Address = res.stack.readAddress();
+		const token1Address = res.stack.readAddress();
+		const lpFee = res.stack.readBigNumber();
+		const protocolFee = res.stack.readBigNumber();
+		const refFee = res.stack.readBigNumber();
+		const collectedToken0ProtocolFee = res.stack.readBigNumber();
+		const collectedToken1ProtocolFee = res.stack.readBigNumber();
+		return {
+			reserve0,
+			reserve1,
+			token0Address,
+			token1Address,
+			lpFee,
+			protocolFee,
+			refFee,
+			collectedToken0ProtocolFee,
+			collectedToken1ProtocolFee,
+		};
 	}
 }
