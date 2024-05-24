@@ -315,9 +315,19 @@ describe('Router', () => {
 		expect(afterBalance).toBeGreaterThan(beforeBalance);
 	});
 
-	it('should get expected amount', async () => {
+	it('should get expected amount out', async () => {
 		const sentAmount = toNano(5n);
-		const expectedAmount = await routerContract.getExpectedAmount(
+		const expectedAmount = await routerContract.getExpectedAmountOut(
+			sentAmount,
+			routerJettonWallet.address,
+			routerJettonWalletOther.address
+		);
+		console.log(expectedAmount);
+	});
+
+	it('should get expected amount in', async () => {
+		const sentAmount = toNano(5n);
+		const expectedAmount = await routerContract.getExpectedAmountIn(
 			sentAmount,
 			routerJettonWallet.address,
 			routerJettonWalletOther.address
@@ -326,7 +336,7 @@ describe('Router', () => {
 	});
 
 	it('should add liquidity with ton first time', async () => {
-		console.log("add liqudiity with ton first time");
+		console.log('add liqudiity with ton first time');
 		const sentAmount = toNano(100n);
 		const tonAmount = toNano(10n);
 		const minLPAmount = 1;
@@ -400,8 +410,8 @@ describe('Router', () => {
 			success: true,
 		});
 
-		const newJettonBalance = await lpProviderWallet.getJettonBalance();	
+		const newJettonBalance = await lpProviderWallet.getJettonBalance();
 		expect(newJettonBalance).toBeGreaterThan(initialJettonBalance);
-		console.log(`Received ${(newJettonBalance - initialJettonBalance)}`);
+		console.log(`Received ${newJettonBalance - initialJettonBalance}`);
 	});
 });

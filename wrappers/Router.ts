@@ -149,7 +149,7 @@ export class Router implements Contract {
 		return res.stack.readAddress();
 	}
 
-	async getExpectedAmount(
+	async getExpectedAmountOut(
 		provider: ContractProvider,
 		amount: bigint,
 		token0: Address,
@@ -165,6 +165,22 @@ export class Router implements Contract {
 		const protocolFeeOut = res.stack.readBigNumber();
 		const refFeeOut = res.stack.readBigNumber();
 		return { out, protocolFeeOut, refFeeOut };
+	}
+
+	async getExpectedAmountIn(
+		provider: ContractProvider,
+		amount: bigint,
+		token0: Address,
+		token1: Address
+	) {
+		const res = await provider.get('get_expected_input', [
+			{ type: 'int', value: amount },
+			{ type: 'slice', cell: beginCell().storeAddress(token0).endCell() },
+			{ type: 'slice', cell: beginCell().storeAddress(token1).endCell() },
+		]);
+
+		const amountIn = res.stack.readBigNumber();
+		return { amountIn };
 	}
 
 	async getPoolData(provider: ContractProvider, token0: Address, token1: Address) {

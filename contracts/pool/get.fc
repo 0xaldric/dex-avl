@@ -57,6 +57,41 @@
     return ((out < 0 ? 0 : out), protocol_fee_out, ref_fee_out);
 }
 
+(int) get_expected_input(int amount, slice token0, slice token1) method_id {
+    load_storage();
+    int pool_key = get_pool_key(token0, token1);
+    cell pool_content = get_node(storage::root, pool_key);
+    throw_unless(POOL_NOT_FOUND, ~ cell_null?(pool_content));
+    (int lp_fee, int protocol_fee, int ref_fee, slice token0_address, slice token1_address, int total_supply_lp, int reserve0, int reserve1, int collected_token0_protocol_fee, int collected_token1_protocol_fee)
+        = unpack_node_content(pool_content);
+    throw_unless(NO_LIQUIDITY, total_supply_lp > REQUIRED_MIN_LIQUIDITY);
+
+    int amount_in = 0;
+
+    if (equal_slices(token0, token0_address)) {
+        amount_in =  get_amount_in(
+            lp_fee,
+            protocol_fee,
+            ref_fee,
+            false, 
+            amount, 
+            reserve0, 
+            reserve1
+        );
+    } else {
+        amount_in =  get_amount_in(
+            lp_fee,
+            protocol_fee,
+            ref_fee,
+            false, 
+            amount, 
+            reserve1, 
+            reserve0
+        );
+    }
+    return (amount_in < 0 ? 0 : amount_in);
+}
+
 ;; ;; estimate expected lp tokens minted when providing liquidity
 ;; (int) get_expected_tokens(int amount0, int amount1) method_id {
 ;;     load_storage();
