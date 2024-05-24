@@ -128,6 +128,7 @@ export class Router implements Contract {
 		const refFee = res.stack.readBigNumber();
 		const collectedToken0ProtocolFee = res.stack.readBigNumber();
 		const collectedToken1ProtocolFee = res.stack.readBigNumber();
+		const poolKey = res.stack.readBigNumber();
 		return {
 			reserve0,
 			reserve1,
@@ -138,6 +139,7 @@ export class Router implements Contract {
 			refFee,
 			collectedToken0ProtocolFee,
 			collectedToken1ProtocolFee,
+			poolKey,
 		};
 	}
 }

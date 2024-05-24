@@ -1,5 +1,5 @@
 ;; get methods
-(int, int, slice, slice, int, int, int, int, int) get_pool_data(slice token0, slice token1) method_id {
+(int, int, slice, slice, int, int, int, int, int, int) get_pool_data(slice token0, slice token1) method_id {
     load_storage();
     int pool_key = get_pool_key(token0, token1);
     cell pool_content = get_node(storage::root, pool_key);
@@ -15,7 +15,8 @@
         protocol_fee, 
         ref_fee,
         collected_token0_protocol_fee, 
-        collected_token1_protocol_fee
+        collected_token1_protocol_fee,
+        pool_key
     );
 }
 
