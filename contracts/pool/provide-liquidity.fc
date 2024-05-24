@@ -21,7 +21,7 @@
 	send_message_with_stateinit(0, to_lp_account_address, state_init, body.end_cell(), CARRY_REMAINING_GAS);
 }
 
-() provide_liquidity_ton(slice from_user, int query_id, slice ref_ds, slice token_wallet0, slice token_wallet1, int amount0, int amount1) impure {
+() provide_liquidity_with_ton(slice from_user, int forward_ton_amount, int query_id, slice ref_ds, slice token_wallet0, slice token_wallet1, int amount0, int amount1) impure {
 	int min_lp_out = ref_ds~load_coins();
 	if(slice_hash(token_wallet0) < slice_hash(token_wallet1)) { ;; swap amount0 and amount1
 			int tmp_amount = amount0;
@@ -41,5 +41,5 @@
 			.store_coins(amount1)
 			.store_coins(min_lp_out);
 
-	send_message_with_stateinit(0, to_lp_account_address, state_init, body.end_cell(), CARRY_REMAINING_GAS);
+	send_message_with_stateinit(forward_ton_amount, to_lp_account_address, state_init, body.end_cell(), NORMAL);
 }

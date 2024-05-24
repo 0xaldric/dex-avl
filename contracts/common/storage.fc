@@ -1,4 +1,5 @@
 global int storage::is_locked;
+global int storage::gas_consumption;
 global slice storage::admin_address;
 global cell storage::jetton_lp_wallet_code;
 global cell storage::lp_account_code;
@@ -8,6 +9,7 @@ global cell storage::temp_upgrade;
 () load_storage() impure inline {
 	slice ds = get_data().begin_parse();
 	storage::is_locked = ds~load_uint(1);
+	storage::gas_consumption = ds~load_uint(32);
 	storage::admin_address = ds~load_msg_addr();
 	storage::jetton_lp_wallet_code = ds~load_ref();
 	storage::lp_account_code = ds~load_ref();
@@ -18,6 +20,7 @@ global cell storage::temp_upgrade;
 () save_storage() impure inline {
 	set_data(begin_cell()
         .store_uint(storage::is_locked, 1)
+		.store_uint(storage::gas_consumption, 32)
         .store_slice(storage::admin_address)
         .store_ref(storage::jetton_lp_wallet_code)
         .store_ref(storage::lp_account_code)

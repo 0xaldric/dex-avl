@@ -19,6 +19,7 @@ type TempUpgrade = {
 };
 
 type RouterConfig = {
+	gasConsumption: number | bigint;
 	adminAddress: Address;
 	jettonLpWalletCode: Cell;
 	lpAccountCode: Cell;
@@ -37,6 +38,7 @@ const tempUpgradeToCell = (tempUpgrade: TempUpgrade) => {
 const routerConfigToCell = (config: RouterConfig): Cell => {
 	return beginCell()
 		.storeUint(0, 1)
+		.storeUint(config.gasConsumption, 32)
 		.storeAddress(config.adminAddress)
 		.storeRef(config.jettonLpWalletCode)
 		.storeRef(config.lpAccountCode)

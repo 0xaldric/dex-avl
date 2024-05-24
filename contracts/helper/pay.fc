@@ -12,7 +12,7 @@
     int gas_required = get_gas_fee(20000, WORKCHAIN); ;; TODO
     throw_unless(INSUFFICIENT_GAS, msg_value > gas_required);
     
-    int ton_amount = 0;
+    int ton_amount = (mode == NORMAL) ? msg_value - gas_required : 0;
 
     ;; Either one or both amounts must be non-zero
     if ((amount0_out > 0) & (amount1_out > 0)) {

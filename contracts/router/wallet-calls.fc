@@ -34,13 +34,14 @@
 
         if (transferred_op == provide_lp_ton) {
             int ton_amount = ref_ds~load_coins();
-            if (fwd_fee * 6 + ton_amount > msg_value) {
+            if (fwd_fee * 6 + ton_amount + storage::gas_consumption > msg_value) {
                 var body = create_simple_transfer_body(query_id, 0, jetton_amount, from_user);
                 body = body.store_uint(transfer_bounce_invalid_request, 32);
                 send_simple_message(0, sender_address, body.end_cell(), CARRY_REMAINING_GAS);
                 return ();
             }
-            provide_liquidity(from_user, query_id, ref_ds, sender_address, token_wallet1, jetton_amount, ton_amount);
+            int forward_ton_amount = msg_value - (ton_amount + storage::gas_consumption);
+            provide_liquidity_with_ton(from_user, forward_ton_amount, query_id, ref_ds, sender_address, token_wallet1, jetton_amount, ton_amount);
             return ();
         }
     }

@@ -59,6 +59,7 @@ describe('Router', () => {
 			Router.createFromConfig(
 				{
 					adminAddress: routerDeployer.address,
+					gasConsumption: toNano(0.01),
 					jettonLpWalletCode: LPWalletCode,
 					lpAccountCode: LPAccountCode,
 					tempUpgrade: {
@@ -383,7 +384,7 @@ describe('Router', () => {
 
 		const swapResult = await routerContract.sendSwapTonForJetton(
 			lpProviderUser.getSender(),
-			toNano('0.2') + swapAmount,
+			toNano('0.5') + swapAmount,
 			swapAmount,
 			routerJettonWallet.address,
 			minAmountOut,
