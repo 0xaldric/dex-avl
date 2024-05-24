@@ -9,6 +9,8 @@ import {
 	SendMode,
 } from '@ton/core';
 
+import { OpRouter } from './Constants';
+
 type TempUpgrade = {
 	endCode: number;
 	endAdmin: number;
@@ -64,6 +66,56 @@ export class Router implements Contract {
 			value,
 			sendMode: SendMode.PAY_GAS_SEPARATELY,
 			body: beginCell().endCell(),
+		});
+	}
+
+	sendSwapTonForJettonMessage = (
+		tonAmount: bigint,
+		tokenWallet1: Address,
+		minOut: bigint,
+		receiver: Address,
+		hasRef: number,
+		refAddress: Address | null,
+		queryId: number
+	) => {
+		let body = beginCell()
+			.storeUint(OpRouter.swap_ton_for_jetton, 32)
+			.storeUint(queryId, 64)
+			.storeCoins(tonAmount)
+			.storeAddress(tokenWallet1)
+			.storeCoins(minOut)
+			.storeAddress(receiver)
+			.storeUint(hasRef, 1);
+		if (hasRef) {
+			body = body.storeAddress(refAddress);
+		}
+		return body.endCell();
+	};
+
+	async sendSwapTonForJetton(
+		provider: ContractProvider,
+		via: Sender,
+		value: bigint,
+		tonAmount: bigint,
+		tokenWallet1: Address,
+		minOut: bigint,
+		receiver: Address,
+		hasRef: number,
+		refAddress: Address | null,
+		queryId: number = 0
+	) {
+		await provider.internal(via, {
+			value,
+			sendMode: SendMode.PAY_GAS_SEPARATELY,
+			body: this.sendSwapTonForJettonMessage(
+				tonAmount,
+				tokenWallet1,
+				minOut,
+				receiver,
+				hasRef,
+				refAddress,
+				queryId
+			),
 		});
 	}
 

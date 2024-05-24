@@ -34,7 +34,7 @@
 
     int liquidity = 0;
     slice to = "";
-
+  
     if (total_supply_lp == 0) {
         ;; handle initial liquidity
         liquidity = sqrt(tot_am0 * tot_am1) / REQUIRED_MIN_LIQUIDITY;
@@ -50,7 +50,7 @@
     reserve0 += tot_am0;
     reserve1 += tot_am1;
     total_supply_lp += liquidity;
-
+  
     ;; checks if
     ;; - the user will get less than the minimum amount of liquidity
     ;; - reserves exceeds max supply
@@ -66,7 +66,6 @@
     } else {
         _mint_lp(query_id, to, liquidity, token0_address, token1_address);
         save_storage();
-
         cell new_pool_content = pack_node_content(lp_fee, protocol_fee, ref_fee, token0_address, token1_address, total_supply_lp, reserve0, reserve1, collected_token0_protocol_fee, collected_token1_protocol_fee);
 				if (pool_exists) {
 						storage::root = update_node(storage::root, pool_key, new_pool_content);

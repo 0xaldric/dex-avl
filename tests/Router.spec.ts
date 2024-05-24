@@ -5,7 +5,7 @@ import '@ton/test-utils';
 import { compile } from '@ton/blueprint';
 import { jettonContentToCell, JettonMinter } from '../wrappers/JettonMinter';
 import { JettonWallet } from '../wrappers/JettonWallet';
-import { OpRouter } from '../wrappers/Constants';
+import { OpRouter, FTON_ADDRESS } from '../wrappers/Constants';
 import { LPWallet } from '../wrappers/LPWallet';
 import { LPAccount } from '../wrappers/LPAccount';
 
@@ -40,6 +40,7 @@ describe('Router', () => {
 
 	let lpProviderLPWallet: SandboxContract<LPWallet>;
 	let lpProviderLPAccount: SandboxContract<LPAccount>;
+	let lpProviderLPTONAccount: SandboxContract<LPAccount>;
 
 	// beforeEach
 
@@ -154,13 +155,23 @@ describe('Router', () => {
 		lpProviderLPAccount = blockchain.openContract(
 			LPWallet.createFromAddress(lpProviderLpAccountAddress)
 		);
+
+		const lpProviderLpTonAccountAddress = await routerContract.getLPAccountAddress(
+			lpProviderUser.address,
+			routerJettonWallet.address,
+			FTON_ADDRESS
+		);
+
+		lpProviderLPTONAccount = blockchain.openContract(
+			LPWallet.createFromAddress(lpProviderLpTonAccountAddress)
+		);
 	});
 	// compile
 
 	beforeEach(async () => {});
 
 	it('should lp provider first time', async () => {
-		const initialJettonBalance = toNano(100n);
+		const initialJettonBalance = toNano(1000n);
 
 		await jettonMinter.sendMint(
 			jettonDeployer.getSender(),
@@ -189,7 +200,7 @@ describe('Router', () => {
 			null,
 			forwardAmount,
 			beginCell()
-				.storeUint(OpRouter.add_liquidity, 32)
+				.storeUint(OpRouter.provide_lp, 32)
 				.storeAddress(routerJettonWalletOther.address)
 				.storeCoins(1)
 				.endCell()
@@ -210,7 +221,7 @@ describe('Router', () => {
 			null,
 			forwardAmount,
 			beginCell()
-				.storeUint(OpRouter.add_liquidity, 32)
+				.storeUint(OpRouter.provide_lp, 32)
 				.storeAddress(routerJettonWallet.address)
 				.storeCoins(1)
 				.endCell()
@@ -235,7 +246,7 @@ describe('Router', () => {
 			null,
 			forwardAmount,
 			beginCell()
-				.storeUint(OpRouter.add_liquidity, 32)
+				.storeUint(OpRouter.provide_lp, 32)
 				.storeAddress(routerJettonWalletOther.address)
 				.storeCoins(1)
 				.endCell()
@@ -256,7 +267,7 @@ describe('Router', () => {
 			null,
 			forwardAmount,
 			beginCell()
-				.storeUint(OpRouter.add_liquidity, 32)
+				.storeUint(OpRouter.provide_lp, 32)
 				.storeAddress(routerJettonWallet.address)
 				.storeCoins(1)
 				.endCell()
@@ -311,5 +322,85 @@ describe('Router', () => {
 			routerJettonWalletOther.address
 		);
 		console.log(expectedAmount);
+	});
+
+	it('should add liquidity with ton first time', async () => {
+		console.log("add liqudiity with ton first time");
+		const sentAmount = toNano(100n);
+		const tonAmount = toNano(10n);
+		const minLPAmount = 1;
+		const forwardAmount = tonAmount + toNano('0.3');
+
+		const firstLPJettonResult = await lpProviderWallet.sendTransfer(
+			lpProviderUser.getSender(),
+			toNano('0.2') + forwardAmount, //tons
+			sentAmount,
+			routerContract.address,
+			null,
+			null,
+			forwardAmount,
+			beginCell()
+				.storeUint(OpRouter.provide_lp_ton, 32)
+				.storeCoins(tonAmount)
+				.storeCoins(minLPAmount)
+				.endCell()
+		);
+
+		expect(firstLPJettonResult.transactions).toHaveTransaction({
+			from: routerJettonWallet.address,
+			to: routerContract.address,
+			success: true,
+		});
+
+		const secondLPJettonResult = await lpProviderWallet.sendTransfer(
+			lpProviderUser.getSender(),
+			toNano('0.2') + forwardAmount, //tons
+			sentAmount,
+			routerContract.address,
+			null,
+			null,
+			forwardAmount,
+			beginCell()
+				.storeUint(OpRouter.provide_lp_ton, 32)
+				.storeCoins(tonAmount)
+				.storeCoins(minLPAmount)
+				.endCell()
+		);
+
+		expect(secondLPJettonResult.transactions).toHaveTransaction({
+			from: lpProviderLPTONAccount.address,
+			to: routerContract.address,
+			success: true,
+		});
+	});
+
+	it('should swap swap ton for jetton', async () => {
+		const swapAmount = toNano('0.3');
+		const minAmountOut = toNano(2n);
+		const receiver = lpProviderUser.address;
+
+		const initialJettonBalance = await lpProviderWallet.getJettonBalance();
+
+		const swapResult = await routerContract.sendSwapTonForJetton(
+			lpProviderUser.getSender(),
+			toNano('0.2') + swapAmount,
+			swapAmount,
+			routerJettonWallet.address,
+			minAmountOut,
+			lpProviderUser.address,
+			0,
+			null,
+			0
+		);
+
+		expect(swapResult.transactions).toHaveTransaction({
+			from: routerJettonWallet.address,
+			to: lpProviderWallet.address,
+			success: true,
+		});
+
+		const newJettonBalance = await lpProviderWallet.getJettonBalance();	
+		expect(newJettonBalance).toBeGreaterThan(initialJettonBalance);
+		console.log(`Received ${(newJettonBalance - initialJettonBalance)}`);
 	});
 });

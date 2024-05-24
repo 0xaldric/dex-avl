@@ -1,6 +1,9 @@
 ;; router
 
 const swap = "swap"c;
+const swap_jetton_for_ton = "swap_jetton_for_ton"c;
+const swap_ton_for_jetton = "swap_ton_for_jetton"c;
+const provide_lp_ton = "provide_lp_ton"c;
 const provide_lp = "provide_lp"c;
 const pay_to = "pay_to"c;
 const collect_fees = "collect_fees"c;

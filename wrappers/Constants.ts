@@ -1,3 +1,5 @@
+import { Address } from "@ton/core";
+
 export abstract class Op {
 	static transfer = 0xf8a7ea5;
 	static transfer_notification = 0x7362d09c;
@@ -20,6 +22,11 @@ export abstract class Op {
 }
 
 export abstract class OpRouter {
-	static add_liquidity = 4244235663;
+	static provide_lp = 4244235663;
 	static swap = 630424929;
+	static swap_jetton_for_ton = 3725043763;
+	static swap_ton_for_jetton = 1262219366;
+	static provide_lp_ton = 3269159862;
 }
+
+export const FTON_ADDRESS = Address.parse("EQD__________________________________________0vo");
