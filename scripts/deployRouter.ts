@@ -12,6 +12,7 @@ export async function run(provider: NetworkProvider) {
 	const router = provider.open(
 		Router.createFromConfig(
 			{
+				gasConsumption: toNano('0.01'),
 				adminAddress: senderAddress,
 				jettonLpWalletCode: LPWalletCode,
 				lpAccountCode: LPAccountCode,
