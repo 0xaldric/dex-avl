@@ -414,4 +414,43 @@ describe('Router', () => {
 		expect(newJettonBalance).toBeGreaterThan(initialJettonBalance);
 		console.log(`Received ${newJettonBalance - initialJettonBalance}`);
 	});
+
+	it('should remove lp posittion', async () => {
+		const lpProviderBalance = await lpProviderLPWallet.getBalance();
+		console.log(lpProviderBalance);
+		const initialJettonBalance = await lpProviderWallet.getJettonBalance();
+		const initialJettonBalaceOther = await lpProviderWalletOther.getJettonBalance();
+
+		const removeResult = await lpProviderLPWallet.sendBurn(
+			lpProviderUser.getSender(),
+			toNano('0.5'),
+			toNano('0.001'),
+			lpProviderWallet.address,
+			null,
+		);
+
+		expect(removeResult.transactions).toHaveTransaction({
+			from: lpProviderLPWallet.address,
+			to: routerContract.address,
+			success: true,
+		});
+
+		expect(removeResult.transactions).toHaveTransaction({
+			from: routerJettonWallet.address,
+			to: lpProviderWallet.address,
+			success: true,
+		});
+
+		expect(removeResult.transactions).toHaveTransaction({
+			from: routerJettonWalletOther.address,
+			to: lpProviderWalletOther.address,
+			success: true,
+		});
+
+		const newJettonBalance = await lpProviderWallet.getJettonBalance();
+		const newJettonBalanceOther = await lpProviderWalletOther.getJettonBalance();
+
+		console.log(`Received ${newJettonBalance - initialJettonBalance} jetton`);
+		console.log(`Received ${newJettonBalanceOther - initialJettonBalaceOther} jetton other`);
+	});
 });

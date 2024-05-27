@@ -22,4 +22,29 @@ export class LPWallet implements Contract {
 		const res = await provider.get('get_wallet_data', []);
 		return res.stack.readBigNumber();
 	}
+
+	static burnMessage(jetton_amount: bigint, responseAddress: Address, customPayload: Cell | null) {
+		return beginCell()
+			.storeUint(0x595f07bc, 32)
+			.storeUint(0, 64) // op, queryId
+			.storeCoins(jetton_amount)
+			.storeAddress(responseAddress)
+			.storeMaybeRef(customPayload)
+			.endCell();
+	}
+
+	async sendBurn(
+		provider: ContractProvider,
+		via: Sender,
+		value: bigint,
+		jetton_amount: bigint,
+		responseAddress: Address,
+		customPayload: Cell | null
+	) {
+		await provider.internal(via, {
+			sendMode: SendMode.PAY_GAS_SEPARATELY,
+			body: LPWallet.burnMessage(jetton_amount, responseAddress, customPayload),
+			value: value,
+		});
+	} 
 }
