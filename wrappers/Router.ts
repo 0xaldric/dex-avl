@@ -212,4 +212,28 @@ export class Router implements Contract {
 			poolKey,
 		};
 	}
+
+	async getExpectedLiquidity(provider: ContractProvider, token0: Address, amount0: bigint, token1: Address, amount1: bigint) {
+		const res = await provider.get('get_expected_liquidity', [
+			{ type: 'slice', cell: beginCell().storeAddress(token0).endCell() },
+			{ type: 'int', value: amount0 },
+			{ type: 'slice', cell: beginCell().storeAddress(token1).endCell() },
+			{ type: 'int', value: amount1 },
+		]);
+
+		const liquidity = res.stack.readBigNumber();
+		return { liquidity };
+	}
+
+	async getExpectedTokens(provider: ContractProvider, token0: Address, token1: Address, liquidity: bigint) {
+		const res = await provider.get('get_expected_tokens', [
+			{ type: 'slice', cell: beginCell().storeAddress(token0).endCell() },
+			{ type: 'slice', cell: beginCell().storeAddress(token1).endCell() },
+			{ type: 'int', value: liquidity },
+		]);
+
+		const amount0 = res.stack.readBigNumber();
+		const amount1 = res.stack.readBigNumber();
+		return { amount0, amount1 };
+	}
 }

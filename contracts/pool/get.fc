@@ -92,23 +92,40 @@
     return (amount_in < 0 ? 0 : amount_in);
 }
 
-;; ;; estimate expected lp tokens minted when providing liquidity
-;; (int) get_expected_tokens(int amount0, int amount1) method_id {
-;;     load_storage();
-;;     return min(amount0 * storage::total_supply_lp / storage::reserve0, amount1 * storage::total_supply_lp / storage::reserve1);
-;; }
+;; estimate expected lp tokens minted when providing liquidity
+(int) get_expected_liquidity(slice token_wallet0, int amount0, slice token_wallet1, int amount1) method_id {
+    load_storage(); 
 
-;; (int, int) get_expected_liquidity(int jetton_amount) method_id {
-;;     load_storage();
-;;     throw_unless(ZERO_OUTPUT, jetton_amount > 0); 
+    if(slice_hash(token_wallet0) < slice_hash(token_wallet1)) {
+        (token_wallet0, token_wallet1) = (token_wallet1, token_wallet0);
+        (amount0, amount1) = (amount1, amount0);
+    }
+    int pool_key = get_pool_key(token_wallet0, token_wallet1);
+    cell pool_content = get_node(storage::root, pool_key);
+    throw_unless(POOL_NOT_FOUND, ~ cell_null?(pool_content));
+    (int lp_fee, int protocol_fee, int ref_fee, slice token0_address, slice token1_address, int total_supply_lp, int reserve0, int reserve1, int collected_token0_protocol_fee, int collected_token1_protocol_fee)
+        = unpack_node_content(pool_content);
 
-;;     int amount0_out = (jetton_amount * storage::reserve0) / storage::total_supply_lp; 
-;;     int amount1_out = (jetton_amount * storage::reserve1) / storage::total_supply_lp; 
+    return min(amount0 * total_supply_lp / reserve0, amount1 * total_supply_lp / reserve1);
+}
+
+(int, int) get_expected_tokens(slice token_wallet0, slice token_wallet1, int jetton_amount) method_id {
+    load_storage();
+    throw_unless(ZERO_OUTPUT, jetton_amount > 0); 
+
+    int pool_key = get_pool_key(token_wallet0, token_wallet1);
+    cell pool_content = get_node(storage::root, pool_key);
+    throw_unless(POOL_NOT_FOUND, ~ cell_null?(pool_content));
+    (int lp_fee, int protocol_fee, int ref_fee, slice token0_address, slice token1_address, int total_supply_lp, int reserve0, int reserve1, int collected_token0_protocol_fee, int collected_token1_protocol_fee)
+        = unpack_node_content(pool_content);
+
+    int amount0_out = (jetton_amount * reserve0) / total_supply_lp; 
+    int amount1_out = (jetton_amount * reserve1) / total_supply_lp; 
     
-;;     throw_unless(ZERO_OUTPUT, (amount0_out > 0) & (amount1_out > 0));
+    throw_unless(ZERO_OUTPUT, (amount0_out > 0) & (amount1_out > 0));
 
-;;     return (amount0_out, amount1_out);
-;; }
+    return (amount0_out, amount1_out);
+}
 
 ;; slice get_lp_account_address(slice owner_address) method_id {
 ;;     load_storage();
