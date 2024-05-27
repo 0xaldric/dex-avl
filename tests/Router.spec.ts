@@ -412,6 +412,36 @@ describe('Router', () => {
 
 		const newJettonBalance = await lpProviderWallet.getJettonBalance();
 		expect(newJettonBalance).toBeGreaterThan(initialJettonBalance);
+		console.log(`Swap ${swapAmount} Jetton, received ${newJettonBalance - initialJettonBalance}`);
+	});
+
+	it('should swap jetton for ton', async () => {
+		const swapAmount = toNano('0.3');
+		const minAmountOut = toNano(2n);
+		const receiver = lpProviderUser.address;
+
+		const initialJettonBalance = await lpProviderWallet.getJettonBalance();
+
+		const swapResult = await routerContract.sendSwapTonForJetton(
+			lpProviderUser.getSender(),
+			toNano('0.5') + swapAmount,
+			swapAmount,
+			routerJettonWallet.address,
+			minAmountOut,
+			lpProviderUser.address,
+			0,
+			null,
+			0
+		);
+
+		expect(swapResult.transactions).toHaveTransaction({
+			from: routerJettonWallet.address,
+			to: lpProviderWallet.address,
+			success: true,
+		});
+
+		const newJettonBalance = await lpProviderWallet.getJettonBalance();
+		expect(newJettonBalance).toBeGreaterThan(initialJettonBalance);
 		console.log(`Received ${newJettonBalance - initialJettonBalance}`);
 	});
 });
