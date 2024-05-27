@@ -9,7 +9,6 @@
 	slice ref_address = addr_none();
 
 	int mode = PAID_EXTERNALLY;
-	int gas = 0;
 
 	if (has_ref) {
 		ref_address = ref_ds~load_msg_addr();
@@ -89,9 +88,12 @@
 	slice ref_address = addr_none();
 
 	int mode = CARRY_REMAINING_GAS;
+	int gas = 0;
 
 	if (has_ref) {
 		ref_address = ref_ds~load_msg_addr();
+		mode = NORMAL;
+		gas = (msg_value - storage::gas_consumption) / 2;
 	}
 
 	int pool_key = get_pool_key(token_wallet0, token_wallet1);
@@ -130,9 +132,9 @@
 		}
 
 		if (has_ref) { ;; 2 messages, pay referral
-			pay(PAID_EXTERNALLY, query_id, 0, ref_address, swap_ok_ref, token0_address, 0, token1_address, ref_fee_out);
+			pay(mode, query_id, gas, ref_address, swap_ok_ref, token0_address, 0, token1_address, ref_fee_out);
 		}
-		pay(mode, query_id, 0, to_address, swap_ok, token0_address, 0, token1_address, out);
+		pay(mode, query_id, gas, to_address, swap_ok, token0_address, 0, token1_address, out);
 	} else {
 		;; swap token1 for token0
 		reserve0 -= (out + protocol_fee_out + ref_fee_out);
@@ -146,9 +148,9 @@
 		}
 
 		if (has_ref) { ;; 2 messages, pay referral
-			pay(PAID_EXTERNALLY, query_id, 0, ref_address, swap_ok_ref, token0_address, ref_fee_out, token1_address, 0);
+			pay(mode, query_id, gas, ref_address, swap_ok_ref, token0_address, ref_fee_out, token1_address, 0);
 		}
-		pay(mode, query_id, 0, to_address, swap_ok, token0_address, out, token1_address, 0);
+		pay(mode, query_id, gas, to_address, swap_ok, token0_address, out, token1_address, 0);
 	}
 	cell new_content = pack_node_content(lp_fee, protocol_fee, ref_fee, token0_address, token1_address, total_supply_lp, reserve0, reserve1, collected_token0_protocol_fee, collected_token1_protocol_fee);
 	storage::root = update_node(storage::root, pool_key, new_content);
@@ -242,7 +244,7 @@
 			return ();
 		}
 
-		if (mode == NORMAL) { ;; 2 messages, pay referral
+		if (has_ref) { ;; 2 messages, pay referral
 			pay(mode, query_id, gas, ref_address, swap_ok_ref, token0_address, ref_fee_out, token1_address, 0);
 		}
 		
