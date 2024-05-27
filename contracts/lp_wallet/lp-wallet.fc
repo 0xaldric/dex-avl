@@ -146,14 +146,18 @@ int gas_consumption() asm "15000000 PUSHINT"; ;; 0.015 TON
   throw_unless(706, balance >= 0);
   throw_unless(707, msg_value > fwd_fee + 2 * gas_consumption());
 
+  cell tokens = begin_cell()
+    .store_slice(token0_address)
+    .store_slice(token1_address)
+    .end_cell();
+
   var msg_body = begin_cell()
       .store_uint(op::burn_notification(), 32)
       .store_uint(query_id, 64)
       .store_coins(jetton_amount)
       .store_slice(owner_address)
       .store_slice(response_address)
-      .store_slice(token0_address)
-      .store_slice(token1_address)
+      .store_ref(tokens)
       .end_cell();
 
   var msg = begin_cell()

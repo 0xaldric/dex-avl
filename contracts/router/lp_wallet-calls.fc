@@ -1,9 +1,9 @@
 () handle_lp_wallet_messages(slice sender_address, int query_id, int msg_value, slice in_msg_body, int fwd_fee) impure inline {
     (int jetton_amount, slice from_address, slice response_address) = (in_msg_body~load_coins(), in_msg_body~load_msg_addr(), in_msg_body~load_msg_addr());
-    (slice token0_address, slice token1_address) = (in_msg_body~load_msg_addr(), in_msg_body~load_msg_addr());
+    cell ref_ds = in_msg_body~load_ref(); slice tokens = ref_ds.begin_parse();
+    (slice token0_address, slice token1_address) = (tokens~load_msg_addr(), tokens~load_msg_addr());
 
-    int gas_required = get_gas_fee(25000, WORKCHAIN); ;; TODO
-    throw_unless(INSUFFICIENT_GAS, (msg_value > gas_required) & (msg_value > fwd_fee * 6)); ;; use fwd_fee to estimate messages
+    throw_unless(INSUFFICIENT_GAS, (msg_value > storage::gas_consumption + fwd_fee * 4)); ;; use fwd_fee to estimate messages
 
     throw_unless(INVALID_CALLER, equal_slices(calculate_user_jetton_lp_wallet_address(from_address, my_address(), token0_address, token1_address, storage::jetton_lp_wallet_code), sender_address));
     throw_unless(ZERO_OUTPUT, jetton_amount > 0); 
@@ -28,7 +28,7 @@
     int gas = 0;
     int mode = CARRY_REMAINING_GAS;
     if (response_address.preload_uint(2) != 0) {
-      gas = (msg_value - gas_required) / 2;
+      gas = (msg_value - storage::gas_consumption) / 2;
       mode = NORMAL;
       var body = begin_cell()
         .store_uint(excesses, 32)
