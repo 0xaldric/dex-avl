@@ -48,6 +48,14 @@ export class JettonWallet implements Contract {
 		const res = await provider.get('get_wallet_data', []);
 		return res.stack.readBigNumber();
 	}
+
+	async getJettonMasterAddress(provider: ContractProvider) {
+		const res = await provider.get('get_wallet_data', []);
+		res.stack.readBigNumber();
+		res.stack.readAddress();
+		return res.stack.readAddress();
+	}
+
 	static transferMessage(
 		jetton_amount: bigint,
 		to: Address,
