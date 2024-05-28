@@ -10,7 +10,7 @@
     force_chain(token_wallet1);
 
     ;; check if the call is valid
-    if ((fwd_fee * 6 >  msg_value) | equal_slices(sender_address, token_wallet1) | storage::is_locked |
+    if ((fwd_fee * 4 + storage::gas_consumption >  msg_value) | equal_slices(sender_address, token_wallet1) | storage::is_locked |
             ((transferred_op == provide_lp) & equal_slices(token_wallet1, FTON_ADDRESS))) {
         ;; refund jettons
         var body = create_simple_transfer_body(query_id, 0, jetton_amount, from_user);
@@ -22,7 +22,11 @@
         send_simple_message(0, sender_address, body.end_cell(), CARRY_REMAINING_GAS);
     } else {
         if ((transferred_op == swap)) {
-            swap_jetton_for_jetton(from_user, query_id, msg_value, ref_ds, sender_address, token_wallet1, jetton_amount);
+            if(equal_slices(token_wallet1, FTON_ADDRESS)) {
+                swap_jetton_for_ton(from_user, query_id, msg_value, ref_ds, sender_address, jetton_amount);
+            } else {
+                swap_jetton_for_jetton(from_user, query_id, msg_value, ref_ds, sender_address, token_wallet1, jetton_amount);
+            }
             return ();
         }
 
@@ -33,7 +37,7 @@
 
         if (transferred_op == provide_lp_ton) {
             int ton_amount = ref_ds~load_coins();
-            if (fwd_fee * 6 + ton_amount + storage::gas_consumption > msg_value) {
+            if (fwd_fee * 4 + ton_amount + storage::gas_consumption > msg_value) {
                 var body = create_simple_transfer_body(query_id, 0, jetton_amount, from_user);
                 body = body.store_uint(transfer_bounce_invalid_request, 32);
                 send_simple_message(0, sender_address, body.end_cell(), CARRY_REMAINING_GAS);

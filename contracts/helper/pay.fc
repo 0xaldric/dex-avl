@@ -9,16 +9,12 @@
 }
 
 () pay(int mode, int query_id, int msg_value, slice owner, int exit_code, slice token0_address, int amount0_out, slice token1_address, int amount1_out) impure {
-    int gas_required = get_gas_fee(20000, WORKCHAIN); ;; TODO
-    throw_unless(INSUFFICIENT_GAS, msg_value > gas_required);
-    
-    int ton_amount = (mode == NORMAL) ? msg_value - gas_required : 0;
+    int ton_amount = msg_value;
 
     ;; Either one or both amounts must be non-zero
     if ((amount0_out > 0) & (amount1_out > 0)) {
         ;; Divide remaining ton_amount between two transactions
-        ton_amount = (msg_value - gas_required) / 2;
-        mode = NORMAL;
+        ton_amount = ton_amount / 2;
     }
 
     if (amount0_out > 0) {

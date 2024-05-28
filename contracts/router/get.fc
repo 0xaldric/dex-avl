@@ -1,9 +1,10 @@
 ;; get methods
 
-(int, slice, cell, cell, cell, cell) get_router_data() method_id {
+(int, int, slice, cell, cell, cell, cell) get_router_data() method_id {
     load_storage();
     return (
         storage::is_locked == 1,
+        storage::gas_consumption,
         storage::admin_address,
         storage::temp_upgrade,
         storage::jetton_lp_wallet_code,
