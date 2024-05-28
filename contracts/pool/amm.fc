@@ -52,8 +52,8 @@
 (int) get_price_impact(int reserve0, int reserve1, int amount_in, int amount_out, int protocol_fee_out, int ref_fee_out) impure {
   int new_reserve0 = reserve0 + amount_in;
   int new_reserve1 = reserve1 - (amount_out + protocol_fee_out + ref_fee_out);
-  int price_change = new_reserve0 * reserve1 - new_reserve1 * reserve0;
-  int price_impact = muldiv(price_change, TONANO, reserve0 * new_reserve1);
+  int price_change = reserve0 * new_reserve1 - new_reserve0 * reserve1;
+  int price_impact = muldiv(price_change, TONANO, new_reserve0 * reserve1);
   return price_impact;
 }
 
