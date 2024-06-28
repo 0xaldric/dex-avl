@@ -17,7 +17,7 @@
 	int pool_key = get_pool_key(token_wallet0, FTON_ADDRESS);
 	cell pool_content = get_node(storage::root, pool_key);
 	if (cell_null?(pool_content)) {
-		pay(CARRY_REMAINING_GAS, query_id, msg_value, from_user, swap_refund_no_liq, token_wallet0, amount0, FTON_ADDRESS, 0);
+		pay_jetton(CARRY_REMAINING_GAS, 0, query_id, from_user, swap_refund_no_liq, token_wallet0, amount0);
 		return ();
 	}
 
@@ -33,7 +33,7 @@
 	}
 
 	if (total_supply_lp <= 0) | ((out <= 0) | (min_out >= out)) {
-		pay(CARRY_REMAINING_GAS, query_id, msg_value, from_user, swap_refund_no_liq, token_wallet0, amount0, FTON_ADDRESS, 0);
+		pay_jetton(CARRY_REMAINING_GAS, 0, query_id, from_user, swap_refund_no_liq, token_wallet0, amount0);
 		return ();
 	}
 
@@ -45,15 +45,15 @@
 
 		;; refund if not enough balance or exceed max balance
 		if ((reserve0 > MAX_COINS) | (reserve1 <= 0)) {
-			pay(CARRY_REMAINING_GAS, query_id, msg_value, from_user, swap_refund_reserve_err, token_wallet0, amount0, FTON_ADDRESS, 0);
+			pay_jetton(CARRY_REMAINING_GAS, 0, query_id, from_user, swap_refund_reserve_err, token_wallet0, amount0);
 			return ();
 		}
 
 		if (has_ref) { ;; 2 messages, pay referral
-			pay(mode, query_id, 0, ref_address, swap_ok_ref, token0_address, 0, token1_address, ref_fee_out);
+			pay_ton(mode, ref_fee_out, ref_address);
 		}
-		pay(mode, query_id, 0, to_address, swap_ok, token0_address, 0, token1_address, out);
-		pay_ton(CARRY_REMAINING_GAS, 0, to_address);
+		pay_ton(mode, out, to_address);
+		pay_ton(CARRY_REMAINING_GAS, 0, from_user);
 	} else {
 		;; swap token1 for token0
 		reserve0 -= (out + protocol_fee_out + ref_fee_out);
@@ -62,15 +62,15 @@
 
 		;; refund if not enough balance or exceed max balance
 		if ((reserve1 > MAX_COINS) | (reserve0 <= 0) ) {
-			pay(CARRY_REMAINING_GAS, query_id, msg_value, from_user, swap_refund_reserve_err, token_wallet0, amount0, FTON_ADDRESS, 0);
+			pay_jetton(CARRY_REMAINING_GAS, 0, query_id, from_user, swap_refund_reserve_err, token_wallet0, amount0);
 			return ();
 		}
 
 		if (has_ref) { ;; 2 messages, pay referral
-			pay(mode, query_id, 0, ref_address, swap_ok_ref, token0_address, ref_fee_out, token1_address, 0);
+			pay_ton(mode, ref_fee_out, ref_address);
 		}
-		pay(mode, query_id, 0, to_address, swap_ok, token0_address, out, token1_address, 0);
-		pay_ton(CARRY_REMAINING_GAS, 0, to_address);
+		pay_ton(mode, out, to_address);
+		pay_ton(CARRY_REMAINING_GAS, 0, from_user);
 	}
 	cell new_content = pack_node_content(lp_fee, protocol_fee, ref_fee, token0_address, token1_address, total_supply_lp, reserve0, reserve1, collected_token0_protocol_fee, collected_token1_protocol_fee);
 	storage::root = update_node(storage::root, pool_key, new_content);
@@ -99,7 +99,7 @@
 	int pool_key = get_pool_key(token_wallet0, token_wallet1);
 	cell pool_content = get_node(storage::root, pool_key);
 	if (cell_null?(pool_content)) {
-		pay(CARRY_REMAINING_GAS, query_id, msg_value, from_user, swap_refund_no_liq, token_wallet0, amount0, token_wallet1, 0);
+		pay_jetton(CARRY_REMAINING_GAS, 0, query_id, from_user, swap_refund_no_liq, token_wallet0, amount0);
 		return ();
 	}
 
@@ -115,7 +115,7 @@
 	}
 
 	if (total_supply_lp <= 0) | ((out <= 0) | (min_out >= out)) {
-		pay(CARRY_REMAINING_GAS, query_id, msg_value, from_user, swap_refund_no_liq, token_wallet0, amount0, token_wallet1, 0);
+		pay_jetton(CARRY_REMAINING_GAS, 0, query_id, from_user, swap_refund_no_liq, token_wallet0, amount0);
 		return ();
 	}
 
@@ -127,14 +127,14 @@
 
 		;; refund if not enough balance or exceed max balance
 		if ((reserve0 > MAX_COINS) | (reserve1 <= 0)) {
-			pay(CARRY_REMAINING_GAS, query_id, msg_value, from_user, swap_refund_reserve_err, token_wallet0, amount0, token_wallet1, 0);
+			pay_jetton(CARRY_REMAINING_GAS, 0, query_id, from_user, swap_refund_reserve_err, token_wallet0, amount0);
 			return ();
 		}
 
 		if (has_ref) { ;; 2 messages, pay referral
-			pay(mode, query_id, gas, ref_address, swap_ok_ref, token0_address, 0, token1_address, ref_fee_out);
+			pay_jetton(mode, gas, query_id, ref_address, swap_ok_ref, token1_address, ref_fee);
 		}
-		pay(mode, query_id, gas, to_address, swap_ok, token0_address, 0, token1_address, out);
+		pay_jetton(mode, gas, query_id, to_address, swap_ok, token1_address, out);
 	} else {
 		;; swap token1 for token0
 		reserve0 -= (out + protocol_fee_out + ref_fee_out);
@@ -143,14 +143,14 @@
 
 		;; refund if not enough balance or exceed max balance
 		if ((reserve1 > MAX_COINS) | (reserve0 <= 0) ) {
-			pay(CARRY_REMAINING_GAS, query_id, msg_value, from_user, swap_refund_reserve_err, token_wallet0, amount0, token_wallet1, 0);
+			pay_jetton(CARRY_REMAINING_GAS, 0, query_id, from_user, swap_refund_reserve_err, token_wallet0, amount0);
 			return ();
 		}
 
 		if (has_ref) { ;; 2 messages, pay referral
-			pay(mode, query_id, gas, ref_address, swap_ok_ref, token0_address, ref_fee_out, token1_address, 0);
+			pay_jetton(mode, gas, query_id, ref_address, swap_ok_ref, token0_address, ref_fee);
 		}
-		pay(mode, query_id, gas, to_address, swap_ok, token0_address, out, token1_address, 0);
+		pay_jetton(mode, gas, query_id, to_address, swap_ok, token0_address, out);
 	}
 	cell new_content = pack_node_content(lp_fee, protocol_fee, ref_fee, token0_address, token1_address, total_supply_lp, reserve0, reserve1, collected_token0_protocol_fee, collected_token1_protocol_fee);
 	storage::root = update_node(storage::root, pool_key, new_content);
@@ -195,7 +195,7 @@
 	int pool_key = get_pool_key(token_wallet0, token_wallet1);
 	cell pool_content = get_node(storage::root, pool_key);
 	if (cell_null?(pool_content)) {
-		pay(CARRY_REMAINING_GAS, query_id, msg_value, sender_address, swap_refund_no_liq, token_wallet0, amount0, token_wallet1, 0);
+		pay_ton(CARRY_REMAINING_GAS, 0, sender_address);
 		return ();
 	}
 	
@@ -211,7 +211,7 @@
 	}
 
 	if (total_supply_lp <= 0) | ((out <= 0) | (min_out >= out)) {
-		pay(CARRY_REMAINING_GAS, query_id, msg_value, sender_address, swap_refund_no_liq, token_wallet0, amount0, token_wallet1, 0);
+		pay_ton(CARRY_REMAINING_GAS, 0, sender_address);
 		return ();
 	}
 	
@@ -223,15 +223,15 @@
 
 		;; refund if not enough balance or exceed max balance
 		if ((reserve0 > MAX_COINS) | (reserve1 <= 0)) {
-			pay(CARRY_REMAINING_GAS, query_id, msg_value, sender_address, swap_refund_reserve_err, token_wallet0, amount0, token_wallet1, 0);
+			pay_ton(CARRY_REMAINING_GAS, 0, sender_address);
 			return ();
 		}
 
 		if (has_ref) { ;; 2 messages, pay referral
-			pay(mode, query_id, gas, ref_address, swap_ok_ref, token0_address, 0, token1_address, ref_fee_out);
+			pay_jetton(mode, gas, query_id, ref_address, swap_ok_ref, token1_address, ref_fee_out);
 		}
 
-		pay(mode, query_id, gas, to_address, swap_ok, token0_address, 0, token1_address, out);
+		pay_jetton(mode, gas, query_id, to_address, swap_ok, token1_address, out);
 	} else {
 		;; swap token1 for token0
 		reserve0 -= (out + protocol_fee_out + ref_fee_out);
@@ -240,15 +240,15 @@
 
 		;; refund if not enough balance or exceed max balance
 		if ((reserve1 > MAX_COINS) | (reserve0 <= 0) ) {
-			pay(CARRY_REMAINING_GAS, query_id, msg_value, sender_address, swap_refund_reserve_err, token_wallet0, amount0, token_wallet1, 0);
+			pay_ton(CARRY_REMAINING_GAS, 0, sender_address);
 			return ();
 		}
 
 		if (has_ref) { ;; 2 messages, pay referral
-			pay(mode, query_id, gas, ref_address, swap_ok_ref, token0_address, ref_fee_out, token1_address, 0);
+			pay_jetton(mode, gas, query_id, ref_address, swap_ok_ref, token0_address, ref_fee_out);
 		}
 		
-		pay(mode, query_id, gas, to_address, swap_ok, token0_address, out, token1_address, 0);
+		pay_jetton(mode, gas, query_id, to_address, swap_ok, token0_address, out);
 	}
 	cell new_content = pack_node_content(lp_fee, protocol_fee, ref_fee, token0_address, token1_address, total_supply_lp, reserve0, reserve1, collected_token0_protocol_fee, collected_token1_protocol_fee);
 	storage::root = update_node(storage::root, pool_key, new_content);
