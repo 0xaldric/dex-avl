@@ -25,8 +25,8 @@
         cell content = get_node(storage::root, pool_key);
         throw_unless(POOL_NOT_FOUND, ~ cell_null?(content));
         (int lp_fee, int protocol_fee, int ref_fee, slice token0, slice token1, int total_supply_lp, int reserve0, int reserve1, int collected_token0_protocol_fee, int collected_token1_protocol_fee) = unpack_node_content(content);
-    
-        pay(CARRY_REMAINING_GAS, query_id, msg_value, storage::admin_address, 0, token0, collected_token0_protocol_fee, token1, collected_token1_protocol_fee);
+        
+        pay(CARRY_REMAINING_GAS, query_id, 0, storage::admin_address, 0, token0, collected_token0_protocol_fee, token1, collected_token1_protocol_fee);
 
         collected_token0_protocol_fee = 0;
         collected_token0_protocol_fee = 0;
