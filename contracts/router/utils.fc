@@ -1,0 +1,23 @@
+(slice) get_serialized_address(int workchain, int address) inline {
+    return (begin_cell()
+        .store_uint(4, 3)
+        .store_uint(workchain, 8)
+        .store_uint(address, 256)
+    ).end_cell().begin_parse();
+}
+
+(cell) pack_temp_upgrade(int end_code, cell code, int end_admin, slice admin) inline {
+    cell data = begin_cell()
+        .store_uint(end_code, 64)
+        .store_uint(end_admin, 64)
+        .store_slice(admin)
+        .store_ref(code)
+    .end_cell();
+    return data;
+}
+
+(int, cell, int, slice) unpack_temp_upgrade(cell c_data) inline {
+    slice s_data = c_data.begin_parse();
+    (int end_code, int end_admin, slice admin, cell code) = (s_data~load_uint(64), s_data~load_uint(64), s_data~load_msg_addr(), s_data~load_ref());
+    return (end_code, code, end_admin, admin);
+}

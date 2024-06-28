@@ -1,0 +1,37 @@
+() pay_jetton(int mode, int ton_amount, int query_id, slice owner, int exit_code, slice token_address, int amount_out) impure {
+    var body = create_simple_transfer_body(query_id, 0, amount_out, owner);
+    body = body.store_uint(exit_code, 32); ;; append exit code
+    send_simple_message(ton_amount, token_address, body.end_cell(), mode | IGNORE_ERRORS);
+}
+
+() pay_ton(int mode, int ton_amount, slice owner) impure {
+    send_empty_message(ton_amount, owner, mode | IGNORE_ERRORS);
+}
+
+() pay(int mode, int query_id, int msg_value, slice owner, int exit_code, slice token0_address, int amount0_out, slice token1_address, int amount1_out) impure {
+    int ton_amount = msg_value;
+
+    ;; Either one or both amounts must be non-zero
+    if ((amount0_out > 0) & (amount1_out > 0)) {
+        ;; Divide remaining ton_amount between two transactions
+        ton_amount = ton_amount / 2;
+    }
+
+    if (amount0_out > 0) {
+        if (equal_slices(FTON_ADDRESS, token0_address)) {
+            pay_ton(mode, ton_amount + amount0_out, owner);
+        } else {
+            pay_jetton(mode, ton_amount, query_id, owner, exit_code, token0_address, amount0_out);
+        }
+    }
+
+    if (amount1_out > 0) {
+        if (equal_slices(FTON_ADDRESS, token1_address)) {
+            pay_ton(mode, ton_amount + amount1_out, owner);
+        } else {
+            pay_jetton(mode, ton_amount, query_id, owner, exit_code, token1_address, amount1_out);
+        }
+    }
+
+    return ();
+}

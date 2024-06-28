@@ -1,0 +1,98 @@
+const FWD_GAS = 35000000; ;; 0.04 TON
+
+() send_payload(slice caller, cell payload) impure inline_ref {
+  cell msg = begin_cell()
+    .store_uint(0x18, 6)
+    .store_slice(caller) 
+    .store_coins(0) 
+    .store_uint(1, 1 + 4 + 4 + 64 + 32 + 1 + 1)
+    .store_ref(payload)
+  .end_cell();
+  send_raw_message(msg, 128); ;; CARRY_ALL_BALANCE
+}
+
+(slice, slice) correct_order(slice a, slice b) inline {
+    if(slice_hash(a) > slice_hash(b)) {
+        return (a, b);
+    }
+    return (b, a);
+}
+
+int get_pool_key(slice a, slice b) {
+  if (slice_hash(a) > slice_hash(b)) {
+    return cell_hash(begin_cell().store_slice(a).store_slice(b).end_cell());
+  }
+  return cell_hash(begin_cell().store_slice(b).store_slice(a).end_cell());
+}
+
+(cell, cell, int, int, cell) unpack_node_data(cell node) impure {
+    slice cs = node.begin_parse();
+    return (
+        cs~load_maybe_ref(), ;; left child
+        cs~load_maybe_ref(), ;; right child
+        cs~load_uint(256), ;; key
+        cs~load_uint(32), ;; height
+        cs~load_ref() ;; content
+    );
+}
+
+(cell) pack_node_data(cell left_child, cell right_child, int key, int height, cell content) impure {
+    return (
+        begin_cell()
+            .store_maybe_ref(left_child)
+            .store_maybe_ref(right_child)
+            .store_uint(key, 256)
+            .store_uint(height, 32)
+            .store_ref(content)
+        .end_cell()
+    );
+}
+
+(int, int, int, slice, slice, int, int, int, int, int) unpack_node_content(cell content) {
+    slice cs = content.begin_parse();
+    int lp_fee = cs~load_uint(8);
+    int protocol_fee = cs~load_uint(8);
+    int ref_fee = cs~load_uint(8);
+    slice token0 = cs~load_msg_addr();
+    slice token1 = cs~load_msg_addr();
+    int total_supply_lp = cs~load_coins();
+    cell dc_0 = cs~load_ref(); slice ds_0 = dc_0.begin_parse();
+    int reserve0 = ds_0~load_coins();
+    int reserve1 = ds_0~load_coins();
+    int collected_token0_protocol_fee = ds_0~load_coins();
+    int collected_token1_protocol_fee = ds_0~load_coins();
+    return (lp_fee, protocol_fee, ref_fee, token0, token1, total_supply_lp, reserve0, reserve1, collected_token0_protocol_fee, collected_token1_protocol_fee);
+}
+
+(cell) pack_node_content(
+    int lp_fee, 
+    int protocol_fee, 
+    int ref_fee, 
+    slice token0, 
+    slice token1, 
+    int total_supply_lp,
+    int reserve0, 
+    int reserve1,
+    int collected_token0_protocol_fee,
+    int collected_token1_protocol_fee) {
+    return (
+        begin_cell()
+            .store_uint(lp_fee, 8)
+            .store_uint(protocol_fee, 8)
+            .store_uint(ref_fee, 8)
+            .store_slice(token0)
+            .store_slice(token1)
+            .store_coins(total_supply_lp)
+            .store_ref(
+                begin_cell()
+                    .store_coins(reserve0)
+                    .store_coins(reserve1)
+                    .store_coins(collected_token0_protocol_fee)
+                    .store_coins(collected_token1_protocol_fee)
+                .end_cell()
+            )
+        .end_cell()
+    );
+}
+
+

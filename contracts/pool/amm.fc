@@ -1,0 +1,54 @@
+(int, int, int) get_amount_out(int lp_fee, int protocol_fee, int ref_fee, int has_ref, int amount_in, int reserve_in, int reserve_out) inline {
+  int amount_in_with_fee = amount_in * (FEE_DIVIDER - lp_fee);
+  int base_out = (amount_in_with_fee * reserve_out) / (reserve_in * FEE_DIVIDER + amount_in_with_fee);
+  
+  int protocol_fee_out = 0;
+  int ref_fee_out = 0;
+
+  if (protocol_fee > 0) {
+    protocol_fee_out = divc(base_out * protocol_fee, FEE_DIVIDER);
+  }
+  
+  if (has_ref & (ref_fee > 0)) {
+    ref_fee_out = divc(base_out * ref_fee, FEE_DIVIDER);
+  }
+  
+  base_out -= protocol_fee_out + ref_fee_out;
+  return (base_out, protocol_fee_out, ref_fee_out);
+}
+
+(int) get_amount_in(int lp_fee, int protocol_fee, int ref_fee, int has_ref, int amount_out, int reserve_in, int reserve_out) inline {
+  int numerator = FEE_DIVIDER;
+  int denominator = FEE_DIVIDER;
+  
+  if (protocol_fee > 0) {
+    denominator -= protocol_fee;
+  }
+
+  if(has_ref & (ref_fee > 0)) {
+    denominator -= ref_fee;
+  }
+
+  int base_out = divc(amount_out * numerator, denominator);
+  int remain_amount = reserve_out - base_out;
+
+  int amount_in = (reserve_in * base_out * FEE_DIVIDER) / ((FEE_DIVIDER - lp_fee) * remain_amount);
+  
+  return amount_in;
+}
+
+
+() _mint_lp(int query_id, slice to, int amount, slice token0, slice token1) impure inline {
+  cell state_init = calculate_jetton_lp_wallet_state_init(to, my_address(), token0, token1, storage::jetton_lp_wallet_code);
+  slice to_wallet_address = calculate_jetton_lp_wallet_address(state_init);
+  var body = begin_cell()
+    .store_uint(internal_transfer, 32)
+    .store_uint(query_id, 64)
+    .store_coins(amount)
+    .store_slice(my_address())
+    .store_slice(to)
+    .store_coins(0) 
+    .store_uint(0, 1);
+  send_message_with_stateinit(0, to_wallet_address, state_init, body.end_cell(), CARRY_REMAINING_GAS);
+}
+

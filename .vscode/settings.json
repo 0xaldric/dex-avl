@@ -1,0 +1,11 @@
+{
+	"editor.formatOnSave": true,
+	"prettier.requireConfig": true,
+	"prettier.configPath": ".prettierrc",
+	"[javascript]": {
+		"editor.defaultFormatter": "esbenp.prettier-vscode"
+	},
+	"[typescript]": {
+		"editor.defaultFormatter": "esbenp.prettier-vscode"
+	}
+}
