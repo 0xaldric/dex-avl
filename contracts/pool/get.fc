@@ -20,7 +20,7 @@
     );
 }
 
-(int, int, int) get_expected_outputs(int amount, slice token0, slice token1) method_id {
+(int, int, int, int) get_expected_outputs(int amount, slice token0, slice token1) method_id {
     load_storage();
     int pool_key = get_pool_key(token0, token1);
     cell pool_content = get_node(storage::root, pool_key);
@@ -32,6 +32,7 @@
     int out = 0;
     int protocol_fee_out = 0;
     int ref_fee_out = 0;
+    int price_impact = 0;
 
     if (equal_slices(token0, token0_address)) {
         (out, protocol_fee_out, ref_fee_out) =  get_amount_out(
@@ -43,6 +44,7 @@
             reserve0, 
             reserve1
         );
+        price_impact = get_price_impact(reserve0, reserve1, amount, out, protocol_fee_out, ref_fee_out);
     } else {
         (out, protocol_fee_out, ref_fee_out) =  get_amount_out(
             lp_fee,
@@ -53,11 +55,12 @@
             reserve1, 
             reserve0
         );
+        price_impact = get_price_impact(reserve1, reserve0, amount, out, protocol_fee_out, ref_fee_out);
     }
-    return ((out < 0 ? 0 : out), protocol_fee_out, ref_fee_out);
+    return ((out < 0 ? 0 : out), protocol_fee_out, ref_fee_out, price_impact);
 }
 
-(int) get_expected_input(int amount, slice token0, slice token1) method_id {
+(int, int, int, int) get_expected_input(int amount, slice token0, slice token1) method_id {
     load_storage();
     int pool_key = get_pool_key(token0, token1);
     cell pool_content = get_node(storage::root, pool_key);
@@ -67,9 +70,12 @@
     throw_unless(NO_LIQUIDITY, total_supply_lp > REQUIRED_MIN_LIQUIDITY);
 
     int amount_in = 0;
+    int protocol_fee_out = 0;
+    int ref_fee_out = 0;
+    int price_impact = 0;
 
     if (equal_slices(token0, token0_address)) {
-        amount_in =  get_amount_in(
+        (amount_in, protocol_fee_out, ref_fee_out) =  get_amount_in(
             lp_fee,
             protocol_fee,
             ref_fee,
@@ -78,8 +84,9 @@
             reserve0, 
             reserve1
         );
+        price_impact = get_price_impact(reserve0, reserve1, amount_in, amount, protocol_fee_out, ref_fee_out);
     } else {
-        amount_in =  get_amount_in(
+        (amount_in, protocol_fee_out, ref_fee_out) =  get_amount_in(
             lp_fee,
             protocol_fee,
             ref_fee,
@@ -88,8 +95,9 @@
             reserve1, 
             reserve0
         );
+        price_impact = get_price_impact(reserve1, reserve0, amount_in, amount, protocol_fee_out, ref_fee_out);
     }
-    return (amount_in < 0 ? 0 : amount_in);
+    return (amount_in < 0 ? 0 : amount_in, protocol_fee_out, ref_fee_out, price_impact);
 }
 
 ;; estimate expected lp tokens minted when providing liquidity

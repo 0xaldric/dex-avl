@@ -17,7 +17,7 @@
   return (base_out, protocol_fee_out, ref_fee_out);
 }
 
-(int) get_amount_in(int lp_fee, int protocol_fee, int ref_fee, int has_ref, int amount_out, int reserve_in, int reserve_out) inline {
+(int, int, int) get_amount_in(int lp_fee, int protocol_fee, int ref_fee, int has_ref, int amount_out, int reserve_in, int reserve_out) inline {
   int numerator = FEE_DIVIDER;
   int denominator = FEE_DIVIDER;
   
@@ -30,11 +30,31 @@
   }
 
   int base_out = divc(amount_out * numerator, denominator);
+
+  int protocol_fee_out = 0;
+  int ref_fee_out = 0;
+
+  if (protocol_fee > 0) {
+    protocol_fee_out = divc(base_out * protocol_fee, FEE_DIVIDER);
+  }
+  
+  if (has_ref & (ref_fee > 0)) {
+    ref_fee_out = divc(base_out * ref_fee, FEE_DIVIDER);
+  }
+
   int remain_amount = reserve_out - base_out;
 
-  int amount_in = (reserve_in * base_out * FEE_DIVIDER) / ((FEE_DIVIDER - lp_fee) * remain_amount);
+  int amount_in = (reserve_in * base_out * FEE_DIVIDER) / ((FEE_DIVIDER - lp_fee) * remain_amount) + 1;
   
-  return amount_in;
+  return (amount_in, protocol_fee_out, ref_fee_out);
+}
+
+(int) get_price_impact(int reserve0, int reserve1, int amount_in, int amount_out, int protocol_fee_out, int ref_fee_out) impure {
+  int new_reserve0 = reserve0 + amount_in;
+  int new_reserve1 = reserve1 - (amount_out + protocol_fee_out + ref_fee_out);
+  int price_change = reserve0 * new_reserve1 - new_reserve0 * reserve1;
+  int price_impact = muldiv(price_change, TONANO, new_reserve0 * reserve1);
+  return price_impact;
 }
 
 

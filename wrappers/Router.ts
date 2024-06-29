@@ -164,7 +164,8 @@ export class Router implements Contract {
 		const out = res.stack.readBigNumber();
 		const protocolFeeOut = res.stack.readBigNumber();
 		const refFeeOut = res.stack.readBigNumber();
-		return { out, protocolFeeOut, refFeeOut };
+		const priceImpact = res.stack.readBigNumber();
+		return { out, protocolFeeOut, refFeeOut, priceImpact };
 	}
 
 	async getExpectedAmountIn(
@@ -180,7 +181,10 @@ export class Router implements Contract {
 		]);
 
 		const amountIn = res.stack.readBigNumber();
-		return { amountIn };
+		const protocolFeeOut = res.stack.readBigNumber();
+		const refFeeOut = res.stack.readBigNumber();
+		const priceImpact = res.stack.readBigNumber();
+		return { amountIn, protocolFeeOut, refFeeOut, priceImpact};
 	}
 
 	async getPoolData(provider: ContractProvider, token0: Address, token1: Address) {
