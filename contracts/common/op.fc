@@ -61,3 +61,4 @@ const getter_expected_liquidity = "getter_expected_liquidity"c;
 
 ;; event logs
 const mint_lp_success = "mint_lp_success"c;
+const burn_lp_success = "burn_lp_success"c;

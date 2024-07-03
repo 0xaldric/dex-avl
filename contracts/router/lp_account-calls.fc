@@ -73,7 +73,7 @@
 						storage::root = insert_node(storage::root, pool_key, new_pool_content);
 				}
 
-        mint_lp_event(mint_lp_success, reserve0, reserve1, sender_address);
+        mint_lp_event(mint_lp_success, reserve0, reserve1, token0_address, token1_address, sender_address);
         save_storage();
     }
     return ();
