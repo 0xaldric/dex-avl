@@ -74,6 +74,8 @@
 	}
 	cell new_content = pack_node_content(lp_fee, protocol_fee, ref_fee, token0_address, token1_address, total_supply_lp, reserve0, reserve1, collected_token0_protocol_fee, collected_token1_protocol_fee);
 	storage::root = update_node(storage::root, pool_key, new_content);
+
+	swap_event(swap_success, tmp_am_0, tmp_am_1, reserve0, reserve1, token0_address, token1_address, from_user);
 	save_storage();
 }
 
@@ -154,6 +156,8 @@
 	}
 	cell new_content = pack_node_content(lp_fee, protocol_fee, ref_fee, token0_address, token1_address, total_supply_lp, reserve0, reserve1, collected_token0_protocol_fee, collected_token1_protocol_fee);
 	storage::root = update_node(storage::root, pool_key, new_content);
+
+	swap_event(swap_success, tmp_am_0, tmp_am_1, reserve0, reserve1, token0_address, token1_address, from_user);
 	save_storage();
 }
 

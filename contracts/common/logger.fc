@@ -21,3 +21,37 @@
     
     emit_log_simple(burn_lp_event, data);
 }
+
+() swap_event(int swap_lp_event, int amount_in0, int amount_in1, int reserve0, int reserve1, slice token0, slice token1, slice sender_address) impure inline {
+    cell data = begin_cell()
+        .store_ref(
+        begin_cell()
+                .store_coins(amount_in0)
+                .store_coins(reserve0)
+                .store_slice(token0)
+            .end_cell()
+    )
+        .store_ref(
+        begin_cell()
+                    .store_coins(amount_in0)
+                    .store_coins(reserve0)
+                    .store_slice(token0)
+            .end_cell()
+    )
+        .store_slice(sender_address)
+    .end_cell();
+
+    emit_log_simple(swap_lp_event, data);
+}
+
+() add_pool_event(int add_pool_event, int reserve0, int reserve1, slice token0, slice token1, slice sender_address) impure inline {
+    cell data = begin_cell()
+        .store_coins(reserve0)
+        .store_coins(reserve1)
+        .store_slice(token0)
+        .store_slice(token1)
+        .store_slice(sender_address)
+    .end_cell();
+    
+    emit_log_simple(add_pool_event, data);
+}
