@@ -58,3 +58,6 @@ const getter_expected_outputs = "getter_expected_outputs"c;
 const getter_lp_account_address = "getter_lp_account_address"c;
 const getter_expected_tokens = "getter_expected_tokens"c;
 const getter_expected_liquidity = "getter_expected_liquidity"c;
+
+;; event logs
+const mint_lp_success = "mint_lp_success"c;

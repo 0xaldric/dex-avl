@@ -25,6 +25,7 @@ export const compile: CompilerConfig = {
 		'contracts/router/utils.fc',
 		'contracts/router/wallet-calls.fc',
 		'contracts/router/lp_wallet-calls.fc',
+		'contracts/router/logger.fc',
 		'contracts/router/lp_account-calls.fc',
 		'contracts/router/admin-calls.fc',
 		'contracts/router/get.fc',

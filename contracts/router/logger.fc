@@ -1,0 +1,9 @@
+() mint_lp_event(int mint_lp_event, int amount_in, int amount_out, slice sender_address) impure inline {
+    cell data = begin_cell()
+        .store_coins(amount_in)
+        .store_coins(amount_out)
+        .store_slice(sender_address)
+    .end_cell();
+    
+    emit_log_simple(mint_lp_event, data);
+}
