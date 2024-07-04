@@ -67,16 +67,17 @@
     } else {
         _mint_lp(query_id, to, liquidity, token0_address, token1_address);
         
-        mint_lp_event(mint_lp_success, reserve0, reserve1, token0_address, token1_address, sender_address);
         
         save_storage();
         cell new_pool_content = pack_node_content(lp_fee, protocol_fee, ref_fee, token0_address, token1_address, total_supply_lp, reserve0, reserve1, collected_token0_protocol_fee, collected_token1_protocol_fee);
 				if (pool_exists) {
 						storage::root = update_node(storage::root, pool_key, new_pool_content);
-            add_pool_event(add_pool_success, reserve0, reserve1, token0_address, token1_address, sender_address);
 				} else {
 						storage::root = insert_node(storage::root, pool_key, new_pool_content);
+            add_pool_event(add_pool_success, token0_address, token1_address, sender_address);
 				}
+
+        mint_lp_event(mint_lp_success, tot_am0, tot_am1, reserve0, reserve1, token0_address, token1_address, sender_address, to);
 
         save_storage();
     }

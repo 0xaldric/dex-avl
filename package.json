@@ -4,6 +4,7 @@
 	"scripts": {
 		"start": "blueprint run",
 		"build": "blueprint build",
+		"build:all": "bash command/build-all.sh",
 		"test": "jest --verbose",
 		"format": "prettier --write .",
 		"lint": "ESLINT_USE_FLAT_CONFIG=false eslint --ignore-path .eslintignore --ext .js,.ts . --fix"
