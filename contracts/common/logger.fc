@@ -1,4 +1,4 @@
-() mint_lp_event(int mint_lp_success, int tot_am0, int tot_am1, int reserve0, int reserve1, slice token0, slice token1, slice sender_address, slice to_address) impure inline {
+() mint_lp_event(int tot_am0, int tot_am1, int reserve0, int reserve1, slice token0, slice token1, slice sender_address, slice to_address) impure inline {
     cell amount_info = begin_cell()
         .store_coins(tot_am0)
         .store_coins(tot_am1)
@@ -22,7 +22,7 @@
     emit_log_simple(mint_lp_success, data);
 }
 
-() burn_lp_event(int burn_lp_success, int amount0, int amount1, int reserve0, int reserve1, slice token0, slice token1, slice sender_address) impure inline {
+() burn_lp_event(int amount0, int amount1, int reserve0, int reserve1, slice token0, slice token1, slice sender_address) impure inline {
     cell amount_info = begin_cell()
         .store_coins(amount0)
         .store_coins(amount1)
@@ -63,7 +63,7 @@
     emit_log_simple(swap_lp_event, data);
 }
 
-() add_pool_event(int add_pool_success, slice token0, slice token1, slice sender_address) impure inline {
+() add_pool_event(slice token0, slice token1, slice sender_address) impure inline {
     cell data = begin_cell()
         .store_slice(token0)
         .store_slice(token1)

@@ -5,8 +5,8 @@ export const compile: CompilerConfig = {
 	targets: [
 		'contracts/common/stdlib.fc',
 		'contracts/common/messages.fc',
-		'contracts/common/logger.fc',
 		'contracts/common/op.fc',
+		'contracts/common/logger.fc',
 		'contracts/lp_wallet/errors.fc',
 		'contracts/lp_wallet/op.fc',
 		'contracts/lp_wallet/params.fc',

@@ -74,10 +74,10 @@
 						storage::root = update_node(storage::root, pool_key, new_pool_content);
 				} else {
 						storage::root = insert_node(storage::root, pool_key, new_pool_content);
-            add_pool_event(add_pool_success, token0_address, token1_address, sender_address);
+            add_pool_event(token0_address, token1_address, sender_address);
 				}
 
-        mint_lp_event(mint_lp_success, tot_am0, tot_am1, reserve0, reserve1, token0_address, token1_address, sender_address, to);
+        mint_lp_event(tot_am0, tot_am1, reserve0, reserve1, token0_address, token1_address, sender_address, to);
 
         save_storage();
     }
