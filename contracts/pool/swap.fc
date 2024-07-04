@@ -54,6 +54,7 @@
 		}
 		pay_ton(mode, out, to_address);
 		pay_ton(CARRY_REMAINING_GAS, 0, from_user);
+		swap_event(swap_buy_success, amount0, out, reserve0, reserve1, token0_address, token1_address, from_user);
 	} else {
 		;; swap token1 for token0
 		reserve0 -= (out + protocol_fee_out + ref_fee_out);
@@ -71,9 +72,11 @@
 		}
 		pay_ton(mode, out, to_address);
 		pay_ton(CARRY_REMAINING_GAS, 0, from_user);
+		swap_event(swap_sell_success, out, amount0, reserve0, reserve1, token0_address, token1_address, from_user);
 	}
 	cell new_content = pack_node_content(lp_fee, protocol_fee, ref_fee, token0_address, token1_address, total_supply_lp, reserve0, reserve1, collected_token0_protocol_fee, collected_token1_protocol_fee);
 	storage::root = update_node(storage::root, pool_key, new_content);
+
 	save_storage();
 }
 
@@ -135,6 +138,7 @@
 			pay_jetton(mode, gas, query_id, ref_address, swap_ok_ref, token1_address, ref_fee);
 		}
 		pay_jetton(mode, gas, query_id, to_address, swap_ok, token1_address, out);
+		swap_event(swap_buy_success, amount0, out, reserve0, reserve1, token0_address, token1_address, from_user);
 	} else {
 		;; swap token1 for token0
 		reserve0 -= (out + protocol_fee_out + ref_fee_out);
@@ -151,9 +155,11 @@
 			pay_jetton(mode, gas, query_id, ref_address, swap_ok_ref, token0_address, ref_fee);
 		}
 		pay_jetton(mode, gas, query_id, to_address, swap_ok, token0_address, out);
+		swap_event(swap_sell_success, out, amount0, reserve0, reserve1, token0_address, token1_address, from_user);
 	}
 	cell new_content = pack_node_content(lp_fee, protocol_fee, ref_fee, token0_address, token1_address, total_supply_lp, reserve0, reserve1, collected_token0_protocol_fee, collected_token1_protocol_fee);
 	storage::root = update_node(storage::root, pool_key, new_content);
+
 	save_storage();
 }
 
@@ -232,6 +238,7 @@
 		}
 
 		pay_jetton(mode, gas, query_id, to_address, swap_ok, token1_address, out);
+		swap_event(swap_buy_success, amount0, out, reserve0, reserve1, token0_address, token1_address, sender_address);
 	} else {
 		;; swap token1 for token0
 		reserve0 -= (out + protocol_fee_out + ref_fee_out);
@@ -249,6 +256,7 @@
 		}
 		
 		pay_jetton(mode, gas, query_id, to_address, swap_ok, token0_address, out);
+		swap_event(swap_sell_success, out, amount0, reserve0, reserve1, token0_address, token1_address, sender_address);
 	}
 	cell new_content = pack_node_content(lp_fee, protocol_fee, ref_fee, token0_address, token1_address, total_supply_lp, reserve0, reserve1, collected_token0_protocol_fee, collected_token1_protocol_fee);
 	storage::root = update_node(storage::root, pool_key, new_content);

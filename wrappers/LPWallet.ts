@@ -46,5 +46,5 @@ export class LPWallet implements Contract {
 			body: LPWallet.burnMessage(jetton_amount, responseAddress, customPayload),
 			value: value,
 		});
-	} 
+	}
 }

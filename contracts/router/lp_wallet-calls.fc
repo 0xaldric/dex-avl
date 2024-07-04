@@ -41,6 +41,9 @@
 
     cell new_content = pack_node_content(lp_fee, protocol_fee, ref_fee, token0, token1, total_supply_lp, reserve0, reserve1, collected_token0_protocol_fee, collected_token1_protocol_fee);
     storage::root = update_node(storage::root, pool_key, new_content);
+
+    burn_lp_event(amount0_out, amount1_out, reserve0, reserve1, token0_address, token1_address, sender_address);
+
     save_storage();
 
     return();

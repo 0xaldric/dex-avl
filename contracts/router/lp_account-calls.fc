@@ -39,6 +39,7 @@
         ;; handle initial liquidity
         liquidity = sqrt(tot_am0 * tot_am1) / REQUIRED_MIN_LIQUIDITY;
         to = addr_none(); ;; Lock the initial liquidity, so it will be impossible to fully drain the pool.
+        
     } else {
         int to_mint0 = (tot_am0 * total_supply_lp) / reserve0;
         int to_mint1 = (tot_am1 * total_supply_lp) / reserve1;
@@ -65,13 +66,19 @@
       send_message_with_stateinit(0, sender_address, acc_state_init, body.end_cell(), CARRY_REMAINING_GAS + IGNORE_ERRORS);
     } else {
         _mint_lp(query_id, to, liquidity, token0_address, token1_address);
+        
+        
         save_storage();
         cell new_pool_content = pack_node_content(lp_fee, protocol_fee, ref_fee, token0_address, token1_address, total_supply_lp, reserve0, reserve1, collected_token0_protocol_fee, collected_token1_protocol_fee);
 				if (pool_exists) {
 						storage::root = update_node(storage::root, pool_key, new_pool_content);
 				} else {
 						storage::root = insert_node(storage::root, pool_key, new_pool_content);
+            add_pool_event(token0_address, token1_address, sender_address);
 				}
+
+        mint_lp_event(tot_am0, tot_am1, reserve0, reserve1, token0_address, token1_address, sender_address, to);
+
         save_storage();
     }
     return ();

@@ -20,6 +20,7 @@ export const compile: CompilerConfig = {
 		'contracts/pool/amm.fc',
 		'contracts/pool/get.fc',
 		'contracts/pool/getter.fc',
+		'contracts/common/logger.fc',
 		'contracts/pool/swap.fc',
 		'contracts/pool/provide-liquidity.fc',
 		'contracts/router/utils.fc',

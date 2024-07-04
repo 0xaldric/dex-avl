@@ -12,6 +12,7 @@ const reset_pool_gas = "reset_pool_gas"c;
 const lock = "lock"c;
 const unlock = "unlock"c;
 
+
 const init_code_upgrade = "init_code_upgrade"c;
 const init_admin_upgrade = "init_admin_upgrade"c;
 const cancel_code_upgrade = "cancel_code_upgrade"c;
@@ -58,3 +59,11 @@ const getter_expected_outputs = "getter_expected_outputs"c;
 const getter_lp_account_address = "getter_lp_account_address"c;
 const getter_expected_tokens = "getter_expected_tokens"c;
 const getter_expected_liquidity = "getter_expected_liquidity"c;
+
+;; event logs
+const mint_lp_success = "mint_lp_success"c;
+const burn_lp_success = "burn_lp_success"c;
+const swap_success = "swap_success"c;
+const swap_buy_success = "swap_buy_success"c;
+const swap_sell_success = "swap_sell_success"c;
+const add_pool_success = "add_pool_success"c;
