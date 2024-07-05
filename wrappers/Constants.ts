@@ -1,4 +1,4 @@
-import { Address } from "@ton/core";
+import { Address } from '@ton/core';
 
 export abstract class Op {
 	static transfer = 0xf8a7ea5;
@@ -29,4 +29,14 @@ export abstract class OpRouter {
 	static provide_lp_ton = 3269159862;
 }
 
-export const FTON_ADDRESS = Address.parse("EQD__________________________________________0vo");
+export abstract class OpDexAvlEvent {
+	static mint_lp_success = 0x3665c76b;
+	static burn_lp_success = 0xe638b30b;
+	static swap_success = 0x4ff49f26;
+	static swap_buy_success = 0x5833bba3;
+	static swap_sell_success = 0x9ebffeba;
+	static add_pool_success = 0xbecba54;
+}
+
+export const FTON_ADDRESS = Address.parse('EQD__________________________________________0vo');
+export const BURN_ADDRESS = Address.parse('0QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACkT');
