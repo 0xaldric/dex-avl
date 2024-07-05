@@ -5,7 +5,7 @@ import '@ton/test-utils';
 import { compile } from '@ton/blueprint';
 import { jettonContentToCell, JettonMinter } from '../wrappers/JettonMinter';
 import { JettonWallet } from '../wrappers/JettonWallet';
-import { OpRouter, FTON_ADDRESS } from '../wrappers/Constants';
+import { OpRouter, FTON_ADDRESS, OpDexAvlEvent } from '../wrappers/Constants';
 import { LPWallet } from '../wrappers/LPWallet';
 import { LPAccount } from '../wrappers/LPAccount';
 
@@ -233,6 +233,8 @@ describe('Router', () => {
 			to: routerContract.address,
 			success: true,
 		});
+		const externalMessage = secondLPJettonResult.externals;
+		expect(externalMessage.length).toEqual(2); // 2 message: 1. new pool 2. add lp
 	});
 	it('should lp provider second time', async () => {
 		const sentAmount = toNano(10n);
@@ -283,6 +285,8 @@ describe('Router', () => {
 			to: lpProviderLPWallet.address,
 			success: true,
 		});
+		const externalMessage = secondLPJettonResult.externals;
+		expect(externalMessage.length).toEqual(1); // 1 message: 1. add lp
 	});
 
 	it('should swap', async () => {
@@ -310,8 +314,12 @@ describe('Router', () => {
 			to: lpProviderWalletOther.address,
 			success: true,
 		});
+
+		const externalMessage = Router.extractSwap(swapResult.externals[0].body);
+		expect(swapResult.externals.length).toEqual(1);
+		expect(externalMessage.opCode).toEqual(OpDexAvlEvent.swap_sell_success);
+
 		const afterBalance = await lpProviderWalletOther.getJettonBalance();
-		console.log(fromNano(afterBalance - beforeBalance));
 		expect(afterBalance).toBeGreaterThan(beforeBalance);
 	});
 
@@ -335,8 +343,8 @@ describe('Router', () => {
 		console.log(expectedAmount);
 	});
 
-	it('should add liquidity with ton first time', async () => {
-		console.log('add liqudiity with ton first time');
+	it('should add liquidity with ton twice time', async () => {
+		console.log('add liquidity with ton first time');
 		const sentAmount = toNano(100n);
 		const tonAmount = toNano(10n);
 		const minLPAmount = 1;
@@ -362,6 +370,8 @@ describe('Router', () => {
 			to: routerContract.address,
 			success: true,
 		});
+		let externalMessage = firstLPJettonResult.externals;
+		expect(externalMessage.length).toEqual(2); // 2 messages: 1. new pool 2. add lp
 
 		const secondLPJettonResult = await lpProviderWallet.sendTransfer(
 			lpProviderUser.getSender(),
@@ -383,12 +393,13 @@ describe('Router', () => {
 			to: routerContract.address,
 			success: true,
 		});
+		externalMessage = secondLPJettonResult.externals;
+		expect(externalMessage.length).toEqual(1); // 1 message: 1. add lp
 	});
 
 	it('should swap swap ton for jetton', async () => {
 		const swapAmount = toNano('0.3');
 		const minAmountOut = toNano(2n);
-		const receiver = lpProviderUser.address;
 
 		const initialJettonBalance = await lpProviderWallet.getJettonBalance();
 
@@ -409,6 +420,8 @@ describe('Router', () => {
 			to: lpProviderWallet.address,
 			success: true,
 		});
+		const externalMessage = swapResult.externals;
+		expect(externalMessage.length).toEqual(1); // 1 message: 1. swap
 
 		const newJettonBalance = await lpProviderWallet.getJettonBalance();
 		expect(newJettonBalance).toBeGreaterThan(initialJettonBalance);
@@ -418,7 +431,6 @@ describe('Router', () => {
 	it('should swap jetton for ton', async () => {
 		const swapAmount = toNano('0.3');
 		const minAmountOut = toNano(2n);
-		const receiver = lpProviderUser.address;
 
 		const initialJettonBalance = await lpProviderWallet.getJettonBalance();
 
@@ -445,7 +457,7 @@ describe('Router', () => {
 		console.log(`Received ${newJettonBalance - initialJettonBalance}`);
 	});
 
-	it('should remove lp posittion', async () => {
+	it('should remove lp position', async () => {
 		const lpProviderBalance = await lpProviderLPWallet.getBalance();
 		console.log(lpProviderBalance);
 		const initialJettonBalance = await lpProviderWallet.getJettonBalance();
@@ -456,7 +468,7 @@ describe('Router', () => {
 			toNano('0.5'),
 			toNano('0.001'),
 			lpProviderWallet.address,
-			null,
+			null
 		);
 
 		expect(removeResult.transactions).toHaveTransaction({

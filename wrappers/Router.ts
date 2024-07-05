@@ -184,7 +184,7 @@ export class Router implements Contract {
 		const protocolFeeOut = res.stack.readBigNumber();
 		const refFeeOut = res.stack.readBigNumber();
 		const priceImpact = res.stack.readBigNumber();
-		return { amountIn, protocolFeeOut, refFeeOut, priceImpact};
+		return { amountIn, protocolFeeOut, refFeeOut, priceImpact };
 	}
 
 	async getPoolData(provider: ContractProvider, token0: Address, token1: Address) {
@@ -217,7 +217,13 @@ export class Router implements Contract {
 		};
 	}
 
-	async getExpectedLiquidity(provider: ContractProvider, token0: Address, amount0: bigint, token1: Address, amount1: bigint) {
+	async getExpectedLiquidity(
+		provider: ContractProvider,
+		token0: Address,
+		amount0: bigint,
+		token1: Address,
+		amount1: bigint
+	) {
 		const res = await provider.get('get_expected_liquidity', [
 			{ type: 'slice', cell: beginCell().storeAddress(token0).endCell() },
 			{ type: 'int', value: amount0 },
@@ -229,7 +235,12 @@ export class Router implements Contract {
 		return { liquidity };
 	}
 
-	async getExpectedTokens(provider: ContractProvider, token0: Address, token1: Address, liquidity: bigint) {
+	async getExpectedTokens(
+		provider: ContractProvider,
+		token0: Address,
+		token1: Address,
+		liquidity: bigint
+	) {
 		const res = await provider.get('get_expected_tokens', [
 			{ type: 'slice', cell: beginCell().storeAddress(token0).endCell() },
 			{ type: 'slice', cell: beginCell().storeAddress(token1).endCell() },
@@ -239,5 +250,27 @@ export class Router implements Contract {
 		const amount0 = res.stack.readBigNumber();
 		const amount1 = res.stack.readBigNumber();
 		return { amount0, amount1 };
+	}
+
+	static extractSwap(body: Cell) {
+		const masterSlice = body.beginParse();
+		const opCode = masterSlice.loadUint(32);
+		const slice = masterSlice.loadRef().beginParse();
+		const amount_info_slice = slice.loadRef().beginParse();
+		const token_info_slice = slice.loadRef().beginParse();
+		const sender_address = slice.loadAddress();
+
+		const amount_info = {
+			amount_0: amount_info_slice.loadCoins(),
+			amount_1: amount_info_slice.loadCoins(),
+			reserve0: amount_info_slice.loadCoins(),
+			reserve1: amount_info_slice.loadCoins(),
+		};
+
+		const token_info = {
+			token0: token_info_slice.loadAddress(),
+			token1: token_info_slice.loadAddress(),
+		};
+		return { opCode, amount_info, token_info, sender_address };
 	}
 }
