@@ -71,7 +71,7 @@ export class Router implements Contract {
 		});
 	}
 
-	sendSwapTonForJettonMessage = (
+	static sendSwapTonForJettonMessage = (
 		tonAmount: bigint,
 		tokenWallet1: Address,
 		minOut: bigint,
@@ -109,7 +109,7 @@ export class Router implements Contract {
 		await provider.internal(via, {
 			value,
 			sendMode: SendMode.PAY_GAS_SEPARATELY,
-			body: this.sendSwapTonForJettonMessage(
+			body: Router.sendSwapTonForJettonMessage(
 				tonAmount,
 				tokenWallet1,
 				minOut,
@@ -184,7 +184,7 @@ export class Router implements Contract {
 		const protocolFeeOut = res.stack.readBigNumber();
 		const refFeeOut = res.stack.readBigNumber();
 		const priceImpact = res.stack.readBigNumber();
-		return { amountIn, protocolFeeOut, refFeeOut, priceImpact};
+		return { amountIn, protocolFeeOut, refFeeOut, priceImpact };
 	}
 
 	async getPoolData(provider: ContractProvider, token0: Address, token1: Address) {
@@ -217,7 +217,13 @@ export class Router implements Contract {
 		};
 	}
 
-	async getExpectedLiquidity(provider: ContractProvider, token0: Address, amount0: bigint, token1: Address, amount1: bigint) {
+	async getExpectedLiquidity(
+		provider: ContractProvider,
+		token0: Address,
+		amount0: bigint,
+		token1: Address,
+		amount1: bigint
+	) {
 		const res = await provider.get('get_expected_liquidity', [
 			{ type: 'slice', cell: beginCell().storeAddress(token0).endCell() },
 			{ type: 'int', value: amount0 },
@@ -229,7 +235,12 @@ export class Router implements Contract {
 		return { liquidity };
 	}
 
-	async getExpectedTokens(provider: ContractProvider, token0: Address, token1: Address, liquidity: bigint) {
+	async getExpectedTokens(
+		provider: ContractProvider,
+		token0: Address,
+		token1: Address,
+		liquidity: bigint
+	) {
 		const res = await provider.get('get_expected_tokens', [
 			{ type: 'slice', cell: beginCell().storeAddress(token0).endCell() },
 			{ type: 'slice', cell: beginCell().storeAddress(token1).endCell() },
