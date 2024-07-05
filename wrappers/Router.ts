@@ -71,7 +71,7 @@ export class Router implements Contract {
 		});
 	}
 
-	sendSwapTonForJettonMessage = (
+	static sendSwapTonForJettonMessage = (
 		tonAmount: bigint,
 		tokenWallet1: Address,
 		minOut: bigint,
@@ -109,7 +109,7 @@ export class Router implements Contract {
 		await provider.internal(via, {
 			value,
 			sendMode: SendMode.PAY_GAS_SEPARATELY,
-			body: this.sendSwapTonForJettonMessage(
+			body: Router.sendSwapTonForJettonMessage(
 				tonAmount,
 				tokenWallet1,
 				minOut,
